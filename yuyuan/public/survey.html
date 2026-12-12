@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>问卷调查 · 芋圆・让共育更亲近、更清晰、更安心</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="app">
+  <!-- 顶栏：标题 + 导航 -->
+  <header class="app__head">
+    <div>
+      <h1 class="app__title">芋圆・让共育更亲近、更清晰、更安心</h1>
+      <p class="app__sub" id="pageSub">问卷调查</p>
+    </div>
+    <nav class="app__nav">
+      <div class="app__user nav-group">
+        <button class="nav-btn" id="backBtn" type="button">返回主页</button>
+      </div>
+      <div class="app__user" title="登录账号">
+        <b id="userName">用户</b>
+        <span class="role-chip" id="roleChip">教师</span>
+      </div>
+    </nav>
+  </header>
+
+  <div class="app__grid" style="grid-template-columns: 1fr">
+    <section class="card">
+      <div class="sv-top">
+        <h2 class="card__t">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          问卷调查
+        </h2>
+        <button class="btn btn--primary" id="newSurveyBtn" type="button" hidden>新建问卷</button>
+      </div>
+      <div class="survey-list" id="surveyList"></div>
+      <p class="card__hint">Developer ZhaoEntang</p>
+    </section>
+  </div>
+</div>
+
+<!-- 制作问卷弹窗（教师）：标题 + 题目编辑器（不选孩子，发布时再选） -->
+<div class="modal" id="svEditModal" hidden>
+  <div class="modal__mask" data-close-sv-edit></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="svEditTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="svEditTitle">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        制作问卷
+      </h2>
+      <button class="modal__x" type="button" data-close-sv-edit aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label class="field__label" for="svTitle">问卷标题</label>
+      <input class="input" id="svTitle" maxlength="50" placeholder="如：孩子居家感统表现问卷" />
+    </div>
+    <div class="field">
+      <label class="field__label">问卷题目</label>
+      <div id="qList"></div>
+      <button class="btn btn--ghost" id="addQBtn" type="button">＋ 添加问题</button>
+    </div>
+    <div class="field">
+      <label class="field__label" for="svAiNote">对 AI 说的话（选填）</label>
+      <textarea class="input textarea" id="svAiNote" rows="3" maxlength="500" placeholder="写给 AI 的分析要求，会在生成情况分析时遵循。例如：请按选择题和简答题分别分析，重点关注孩子的睡眠与运动情况"></textarea>
+    </div>
+    <button class="btn btn--primary btn--block" id="svSave" type="button">保存问卷</button>
+  </div>
+</div>
+
+<!-- 发布问卷弹窗（教师）：选择孩子，每位孩子各生成一份问卷 -->
+<div class="modal" id="svPubModal" hidden>
+  <div class="modal__mask" data-close-sv-pub></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="svPubTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="svPubTitle">
+        <svg class="ic" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>
+        发布问卷
+      </h2>
+      <button class="modal__x" type="button" data-close-sv-pub aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label class="field__label">选择孩子</label>
+      <div class="pf-chips sv-children" id="pubChildren"></div>
+      <button class="sv-children-toggle" id="pubChildrenToggle" type="button" hidden>
+        <span></span>
+        <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <button class="btn btn--primary btn--block" id="svPubConfirm" type="button">发布</button>
+  </div>
+</div>
+
+<!-- 问卷详情弹窗（教师：作答 + AI 建议 + 流转按钮；家长：自己的作答 + 状态） -->
+<div class="modal" id="svViewModal" hidden>
+  <div class="modal__mask" data-close-sv-view></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="svViewTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="svViewTitle">问卷详情</h2>
+      <button class="modal__x" type="button" data-close-sv-view aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="svViewBody"></div>
+    <div class="sv-acts" id="svViewActs"></div>
+  </div>
+</div>
+
+<!-- 填写问卷弹窗（家长） -->
+<div class="modal" id="svFillModal" hidden>
+  <div class="modal__mask" data-close-sv-fill></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="svFillTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="svFillTitle">填写问卷</h2>
+      <button class="modal__x" type="button" data-close-sv-fill aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="svFillBody"></div>
+    <button class="btn btn--primary btn--block" id="svSubmit" type="button">提交问卷</button>
+  </div>
+</div>
+
+<footer class="page-foot">Developer ZhaoEntang</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { $, $$, api, showMsg, escapeHtml, setLoading } = KAI;
+  const user = KAI.guard();
+  if (!user) return;
+
+  /* ---------- 页面基础信息 ---------- */
+  const isTeacher = user.role === 'teacher';
+  $('#pageSub').textContent = isTeacher ? '教师端 · 制作问卷并生成 AI 训练建议' : '家长端 · 填写老师发布的问卷';
+  $('#userName').textContent = user.username;
+  $('#roleChip').textContent = isTeacher ? '教师' : '家长';
+  $('#newSurveyBtn').hidden = !isTeacher;
+  $('#backBtn').addEventListener('click', () => {
+    location.href = isTeacher ? '/teacher.html' : '/parent.html';
+  });
+
+  /* ---------- 状态 ---------- */
+  let surveys = [];          // 当前用户可见的问卷列表
+  let rosterNames = [];      // 教师端花名册（孩子下拉用）
+  let draft = null;          // 编辑器草稿：{ id, title, questions }（不涉及孩子）
+  let childrenOpen = false;  // 发布问卷：孩子多选 chips 是否展开全部
+  let pickChildren = [];     // 发布问卷：已勾选的孩子名单
+  let pubId = null;          // 发布弹窗当前问卷 id
+  let viewId = null;         // 详情弹窗当前问卷 id
+  let fillId = null;         // 填写弹窗当前问卷 id
+
+  const SV_STATUS = {
+    draft:      { label: '草稿', cls: 'tag--draft' },
+    collecting: { label: '收集中', cls: 'tag--amber' },
+    submitted:  { label: '待确认', cls: 'tag--primary' },
+    reviewing:  { label: '待复核', cls: 'tag--violet' },
+    reviewed:   { label: '已复核', cls: 'tag--green' },
+    finalized:  { label: '已定稿', cls: 'tag--done' }
+  };
+  const TYPE_LABEL = { single: '单选题', multi: '多选题', boolean: '是否题', text: '简答题' };
+  const statusTag = (s) => {
+    const st = SV_STATUS[s.status] || { label: s.status, cls: '' };
+    return `<span class="tag ${st.cls}">${st.label}</span>`;
+  };
+
+  /* ---------- 弹窗开关 ---------- */
+  const openModal = (id) => { $(id).hidden = false; };
+  const closeModal = (id) => { $(id).hidden = true; };
+  $$('[data-close-sv-edit]').forEach((el) => el.addEventListener('click', () => closeModal('#svEditModal')));
+  $$('[data-close-sv-pub]').forEach((el) => el.addEventListener('click', () => { closeModal('#svPubModal'); pubId = null; }));
+  $$('[data-close-sv-view]').forEach((el) => el.addEventListener('click', () => { closeModal('#svViewModal'); viewId = null; }));
+  $$('[data-close-sv-fill]').forEach((el) => el.addEventListener('click', () => { closeModal('#svFillModal'); fillId = null; }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#svEditModal').hidden) closeModal('#svEditModal');
+    if (!$('#svPubModal').hidden) { closeModal('#svPubModal'); pubId = null; }
+    if (!$('#svViewModal').hidden) { closeModal('#svViewModal'); viewId = null; }
+    if (!$('#svFillModal').hidden) { closeModal('#svFillModal'); fillId = null; }
+  });
+
+  /* ---------- 数据加载 ---------- */
+  async function loadAll() {
+    if (isTeacher) {
+      const classesRes = await api('/api/classes');
+      rosterNames = classesRes.classes.flatMap((c) => c.students.map((s) => s.name));
+    }
+    const res = await api('/api/surveys');
+    surveys = res.surveys || [];
+    renderList();
+  }
+
+  /* ---------- 列表渲染 ---------- */
+  function renderList() {
+    const box = $('#surveyList');
+    box.innerHTML = '';
+    if (!surveys.length) {
+      const p = document.createElement('p');
+      p.className = 'card__hint';
+      p.textContent = isTeacher ? '还没有问卷，点击右上角「新建问卷」开始制作' : '老师还没有发布针对您孩子的问卷';
+      box.appendChild(p);
+      return;
+    }
+    for (const s of surveys) box.appendChild(renderItem(s));
+  }
+
+  function renderItem(s) {
+    const el = document.createElement('article');
+    el.className = 'survey-item';
+    const qCount = s.questions.length;
+    const ansCount = isTeacher ? (s.answers ? s.answers.length : 0) : 0;
+    const meta = isTeacher
+      ? `共 ${qCount} 题 · ${escapeHtml(s.teacherName || '')} 创建于 ${escapeHtml(s.createdAt || '')} · 已收到 ${ansCount} 份作答`
+      : `共 ${qCount} 题 · ${escapeHtml(s.teacherName || '')} 老师 · ${s.answered ? '已提交于 ' + escapeHtml(s.submittedAt || '') : '未提交'}`;
+    const acts = [];
+    if (!isTeacher) {
+      const canFill = !s.answered && (s.status === 'collecting' || s.status === 'submitted');
+      if (canFill) acts.push('<button class="btn btn--primary sv-act-fill" type="button">填写问卷</button>');
+    }
+    // 标题行右侧操作组：编辑 → 发布/再次发布 → 删除（编辑仅草稿/收集中显示，发布仅草稿显示）
+    // 收集中状态时「再次发布」提前到「收集中」标签右侧单独展示
+    const rePub = isTeacher && s.status === 'collecting'
+      ? '<button class="btn btn--primary sv-pub" type="button">再次发布</button>'
+      : '';
+    const headOps = isTeacher
+      ? `<span class="sv-ops">
+          ${(s.status === 'draft' || s.status === 'collecting') ? '<button class="btn btn--soft sv-act-edit" type="button">编辑</button>' : ''}
+          ${s.status === 'draft' ? '<button class="btn btn--primary sv-pub" type="button">发布</button>' : (s.status !== 'collecting' ? '<button class="btn btn--primary sv-pub" type="button">再次发布</button>' : '')}
+          ${s.status !== 'draft' ? '<button class="btn btn--danger sv-del" type="button">删除</button>' : ''}
+        </span>`
+      : '';
+    el.innerHTML = `
+      <div class="sv-head">
+        <span class="sv-title">${escapeHtml(s.title)}</span>
+        ${s.child ? `<span class="tag tag--primary kid-name" data-kid="${escapeHtml(s.child)}">${escapeHtml(s.child)}</span>` : ''}
+        ${statusTag(s)}
+        ${rePub}
+        ${isTeacher && s.status === 'draft' ? '<button class="btn btn--danger sv-del" type="button">删除</button>' : ''}
+        ${headOps}
+      </div>
+      <div class="sv-meta"><span>${meta}</span></div>
+      ${acts.length ? `<div class="sv-acts">${acts.join('')}</div>` : ''}`;
+    // 点击卡片任意位置查看详情；卡片内按钮阻止冒泡
+    el.addEventListener('click', () => openView(s.id));
+    // 点击孩子姓名：弹 Toast 显示学籍编号
+    const kidTag = $('.kid-name', el);
+    if (kidTag) kidTag.addEventListener('click', (e) => { e.stopPropagation(); KAI.showStudentCode(kidTag.dataset.kid); });
+    const pubBtn = $('.sv-pub', el);
+    if (pubBtn) pubBtn.addEventListener('click', (e) => { e.stopPropagation(); openPub(s); });
+    const delBtn = $('.sv-del', el);
+    if (delBtn) delBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm(`删除问卷「${s.title}」将同时删除其全部作答，确定删除？`)) return;
+      try {
+        await api(`/api/surveys/${s.id}`, { method: 'DELETE' });
+        showMsg('问卷已删除', 'ok');
+        await loadAll();
+      } catch (err) { showMsg(err.message, 'err'); }
+    });
+    const editBtn = $('.sv-act-edit', el);
+    if (editBtn) editBtn.addEventListener('click', (e) => { e.stopPropagation(); openEdit(s); });
+    const fillBtn = $('.sv-act-fill', el);
+    if (fillBtn) fillBtn.addEventListener('click', (e) => { e.stopPropagation(); openFill(s.id); });
+    return el;
+  }
+
+  /* ---------- 教师编辑器 ---------- */
+  /* 发布弹窗的孩子多选 chips：点选切换，pickChildren 维护已选名单；默认收起一行，超出可展开全部 */
+  function renderChildChips() {
+    const box = $('#pubChildren');
+    const toggle = $('#pubChildrenToggle');
+    if (!rosterNames.length) {
+      box.innerHTML = '<p class="card__hint">花名册暂无孩子，请先在主页添加</p>';
+      box.classList.remove('is-collapsed');
+      toggle.hidden = true;
+      return;
+    }
+    box.innerHTML = rosterNames.map((n) =>
+      `<button class="pf-chip kid-lp${pickChildren.includes(n) ? ' is-active' : ''}" type="button" data-child="${escapeHtml(n)}">${escapeHtml(n)}</button>`
+    ).join('');
+    // 长按姓名查看学籍编号（不干扰勾选；chip 上的拦截先于容器的点选委托触发）
+    $$('.pf-chip', box).forEach((chip) => KAI.bindLongPressCode(chip, chip.dataset.child));
+    /* 单行高 32px：scrollHeight 含被收起的溢出内容，超过一行才提供展开按钮 */
+    const overflow = box.scrollHeight > 40;
+    toggle.hidden = !overflow;
+    box.classList.toggle('is-collapsed', overflow && !childrenOpen);
+    if (overflow) {
+      toggle.classList.toggle('is-open', childrenOpen);
+      $('span', toggle).textContent = childrenOpen ? '收起' : `展开全部（${rosterNames.length}）`;
+    }
+  }
+  $('#pubChildrenToggle').addEventListener('click', () => {
+    childrenOpen = !childrenOpen;
+    renderChildChips();
+  });
+  $('#pubChildren').addEventListener('click', (e) => {
+    const chip = e.target.closest('.pf-chip');
+    if (!chip) return;
+    const n = chip.dataset.child;
+    const i = pickChildren.indexOf(n);
+    if (i >= 0) pickChildren.splice(i, 1);
+    else pickChildren.push(n);
+    renderChildChips();
+  });
+
+  function renderQList() {
+    const box = $('#qList');
+    box.innerHTML = draft.questions.map((q, i) => {
+      const seg = ['single', 'multi', 'boolean', 'text'].map((t) =>
+        `<button class="seg__b ${q.type === t ? 'is-active' : ''}" data-type="${t}" type="button">${{ single: '单选', multi: '多选', boolean: '是否', text: '简答' }[t]}</button>`
+      ).join('');
+      const opts = q.type === 'text'
+        ? '<p class="sv-q__hint">家长将填写一段文字</p>'
+        : q.type === 'boolean'
+          ? '<p class="sv-q__hint">选项固定为「是」和「否」</p>'
+          : `<div class="sv-opts">
+            ${q.options.map((o, j) => `
+              <div class="opt-row">
+                <span class="opt-no">${String.fromCharCode(65 + j)}</span>
+                <input class="input" data-opt-text="${i}.${j}" value="${escapeHtml(o)}" maxlength="50" placeholder="选项 ${String.fromCharCode(65 + j)}" />
+                <button class="opt-x" data-opt-del="${i}.${j}" type="button" title="删除该选项">✕</button>
+              </div>`).join('')}
+            <button class="btn btn--ghost sv-opt-add" data-opt-add="${i}" type="button">＋ 添加选项</button>
+          </div>`;
+      return `
+        <div class="sv-q" data-qi="${i}">
+          <div class="sv-q__head">
+            <span class="sv-q__no">${i + 1}</span>
+            <input class="input sv-q__stem" data-q-stem="${i}" value="${escapeHtml(q.stem)}" maxlength="200" placeholder="问题题干，如：孩子在家喜欢哪些活动？" />
+            <div class="seg">${seg}</div>
+            <button class="sv-q__del" data-q-del="${i}" type="button" title="删除该问题">✕</button>
+          </div>
+          ${opts}
+        </div>`;
+    }).join('');
+  }
+
+  function openEdit(s) {
+    draft = s
+      ? {
+          id: s.id,
+          title: s.title,
+          aiNote: s.aiNote || '',
+          questions: s.questions.map((q) => ({ stem: q.stem, type: q.type, options: (q.options || []).slice() }))
+        }
+      : { id: null, title: '', aiNote: '', questions: [{ stem: '', type: 'single', options: ['', ''] }] };
+    $('#svTitle').value = draft.title;
+    $('#svAiNote').value = draft.aiNote;
+    openModal('#svEditModal');
+    renderQList();
+  }
+
+  /* ---------- 发布问卷：选择孩子，每位孩子各生成一份 ---------- */
+  function openPub(s) {
+    pubId = s.id;
+    pickChildren = [];
+    childrenOpen = false;
+    openModal('#svPubModal'); // 先显示弹窗再渲染，chips 才能测量是否超出一行
+    renderChildChips();
+  }
+
+  $('#svPubConfirm').addEventListener('click', async () => {
+    if (pubId === null) return;
+    if (!pickChildren.length) { showMsg('请至少选择一个孩子', 'err'); return; }
+    setLoading($('#svPubConfirm'), true);
+    try {
+      const resp = await api(`/api/surveys/${pubId}/publish`, { method: 'POST', body: JSON.stringify({ children: pickChildren }) });
+      showMsg(resp.created > 1 ? `问卷已发布，已为 ${resp.created} 个孩子各生成一份` : '问卷已发布', 'ok');
+      closeModal('#svPubModal');
+      pubId = null;
+      await loadAll();
+    } catch (err) {
+      showMsg(err.message, 'err');
+    } finally {
+      setLoading($('#svPubConfirm'), false);
+    }
+  });
+
+  $('#newSurveyBtn').addEventListener('click', () => openEdit(null));
+
+  $('#addQBtn').addEventListener('click', () => {
+    if (!draft) return;
+    if (draft.questions.length >= 20) { showMsg('最多 20 道题', 'err'); return; }
+    draft.questions.push({ stem: '', type: 'single', options: ['', ''] });
+    renderQList();
+  });
+
+  $('#qList').addEventListener('click', (e) => {
+    if (!draft) return;
+    const seg = e.target.closest('.seg__b');
+    if (seg) { draft.questions[+seg.closest('.sv-q').dataset.qi].type = seg.dataset.type; renderQList(); return; }
+    const del = e.target.closest('[data-q-del]');
+    if (del) { draft.questions.splice(+del.dataset.qDel, 1); renderQList(); return; }
+    const add = e.target.closest('[data-opt-add]');
+    if (add) {
+      const q = draft.questions[+add.dataset.optAdd];
+      if (q.options.length >= 8) { showMsg('每题最多 8 个选项', 'err'); return; }
+      q.options.push(''); renderQList(); return;
+    }
+    const od = e.target.closest('[data-opt-del]');
+    if (od) {
+      const [i, j] = od.dataset.optDel.split('.').map(Number);
+      if (draft.questions[i].options.length <= 2) { showMsg('选择题至少保留 2 个选项', 'err'); return; }
+      draft.questions[i].options.splice(j, 1); renderQList();
+    }
+  });
+  $('#qList').addEventListener('input', (e) => {
+    if (!draft) return;
+    const stem = e.target.closest('[data-q-stem]');
+    if (stem) { draft.questions[+stem.dataset.qStem].stem = stem.value; return; }
+    const ot = e.target.closest('[data-opt-text]');
+    if (ot) {
+      const [i, j] = ot.dataset.optText.split('.').map(Number);
+      draft.questions[i].options[j] = ot.value;
+    }
+  });
+
+  $('#svSave').addEventListener('click', async () => {
+    if (!draft) return;
+    const title = $('#svTitle').value.trim();
+    if (!title) { showMsg('请输入问卷标题', 'err'); return; }
+    const questions = draft.questions.map((q) => ({
+      stem: q.stem.trim(),
+      type: q.type,
+      options: q.type === 'text' ? [] : q.type === 'boolean' ? ['是', '否'] : q.options.map((o) => o.trim()).filter(Boolean)
+    }));
+    if (questions.some((q) => !q.stem)) { showMsg('请填写全部问题题干', 'err'); return; }
+    if (questions.some((q) => q.type !== 'text' && q.type !== 'boolean' && q.options.length < 2)) { showMsg('选择题至少需要 2 个选项', 'err'); return; }
+    setLoading($('#svSave'), true);
+    try {
+      const aiNote = $('#svAiNote').value.trim();
+      if (draft.id) {
+        await api(`/api/surveys/${draft.id}`, { method: 'PUT', body: JSON.stringify({ title, questions, aiNote }) });
+        showMsg('问卷已保存', 'ok');
+      } else {
+        await api('/api/surveys', { method: 'POST', body: JSON.stringify({ title, questions, aiNote }) });
+        showMsg('问卷已保存为草稿，可在列表中点击「发布」选择孩子', 'ok');
+      }
+      closeModal('#svEditModal');
+      await loadAll();
+    } catch (err) {
+      showMsg(err.message, 'err');
+    } finally {
+      setLoading($('#svSave'), false);
+    }
+  });
+
+  /* ---------- 详情弹窗 ---------- */
+  function renderViewBody(s) {
+    const qs = s.questions.map((q, i) => {
+      const opts = q.options.length ? `<div class="sv-view-q__opts">选项：${q.options.map((o) => escapeHtml(o)).join('／')}</div>` : '';
+      return `
+        <div class="sv-view-q">
+          <div class="sv-view-q__stem"><span>${i + 1}. ${escapeHtml(q.stem)}</span><span class="tag">${TYPE_LABEL[q.type] || ''}</span></div>
+          ${opts}
+        </div>`;
+    }).join('');
+    const answerValue = (q, items) => {
+      const it = (items || []).find((x) => x.qid === q.id);
+      if (!it) return '—';
+      return Array.isArray(it.value) ? it.value.join('、') : it.value;
+    };
+    const answersHtml = isTeacher
+      ? (s.answers && s.answers.length
+          ? s.answers.map((a) => `
+              <div class="sv-ans">
+                <div class="sv-ans__head"><b>${escapeHtml(a.parentName)}</b><span>提交于 ${escapeHtml(a.submittedAt || '')}</span></div>
+                <ul>${s.questions.map((q) => `<li><span class="sv-ans__q">${escapeHtml(q.stem)}</span>${escapeHtml(answerValue(q, a.items))}</li>`).join('')}</ul>
+              </div>`).join('')
+          : '<p class="card__hint">家长还没有提交作答</p>')
+      : `<div class="sv-ans">
+          <div class="sv-ans__head"><b>${s.answered ? '我已提交' : '未提交'}</b>${s.answered ? `<span>提交于 ${escapeHtml(s.submittedAt || '')}</span>` : ''}</div>
+          ${s.answered ? `<ul>${s.questions.map((q) => `<li><span class="sv-ans__q">${escapeHtml(q.stem)}</span>${escapeHtml(answerValue(q, s.myItems))}</li>`).join('')}</ul>` : ''}
+        </div>`;
+    const ai = s.aiResult;
+    const aiHtml = ai
+      ? `<div class="sv-ai">
+          <div class="sv-ai__t">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+            AI 情况分析与训练活动建议
+          </div>
+          <p class="sv-ai__a">${escapeHtml(ai.analysis)}</p>
+          <ul>${ai.suggestions.map((x, i) => `<li><b>${i + 1}</b><span>${escapeHtml(x)}</span></li>`).join('')}</ul>
+        </div>`
+      : '';
+    $('#svViewBody').innerHTML = `
+      <div class="sv-head" style="margin-bottom:10px">
+        <span class="sv-title">${escapeHtml(s.title)}</span>
+        ${s.child ? `<span class="tag tag--primary kid-name" data-kid="${escapeHtml(s.child)}">${escapeHtml(s.child)}</span>` : ''}
+        ${statusTag(s)}
+      </div>
+      <div class="sv-meta" style="margin:0 0 12px"><span>${escapeHtml(s.teacherName || '')} 老师 · 创建于 ${escapeHtml(s.createdAt || '')}</span></div>
+      ${qs}
+      ${s.aiNote ? `<div class="dev-row" style="margin:10px 0 12px"><span class="dev-row__k">要求</span><p class="dev-row__v">${escapeHtml(s.aiNote)}</p></div>` : ''}
+      ${answersHtml}
+      ${aiHtml}`;
+    // 点击孩子姓名：弹 Toast 显示学籍编号
+    const vkid = $('.kid-name', $('#svViewBody'));
+    if (vkid) vkid.addEventListener('click', () => KAI.showStudentCode(vkid.dataset.kid));
+  }
+
+  function openView(id) {
+    const s = surveys.find((x) => x.id === id);
+    if (!s) return;
+    viewId = id;
+    renderViewBody(s);
+    const acts = $('#svViewActs');
+    acts.innerHTML = '';
+    if (isTeacher) {
+      const plan = { submitted: ['确认并生成 AI 建议', 'confirm'], reviewing: ['复核通过', 'review'], reviewed: ['定稿', 'finalize'] };
+      const [label, action] = plan[s.status] || [];
+      if (label) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn--primary';
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.addEventListener('click', async () => {
+          setLoading(btn, true);
+          try {
+            await api(`/api/surveys/${s.id}/${action}`, { method: 'POST' });
+            showMsg(action === 'confirm' ? 'AI 分析与建议已生成' : action === 'review' ? '已复核通过' : '问卷已定稿', 'ok');
+            await loadAll();
+            const fresh = surveys.find((x) => x.id === viewId);
+            if (fresh) { renderViewBody(fresh); btn.remove(); }
+            else btn.remove();
+          } catch (err) {
+            showMsg(err.message, 'err');
+          } finally {
+            setLoading(btn, false);
+          }
+        });
+        acts.appendChild(btn);
+      }
+    }
+    openModal('#svViewModal');
+  }
+
+  /* ---------- 家长填写 ---------- */
+  function openFill(id) {
+    const s = surveys.find((x) => x.id === id);
+    if (!s) return;
+    fillId = id;
+    $('#svFillBody').innerHTML = `
+      <div class="sv-head" style="margin-bottom:10px">
+        <span class="sv-title">${escapeHtml(s.title)}</span>
+        <span class="tag tag--primary kid-name" data-kid="${escapeHtml(s.child)}">${escapeHtml(s.child)}</span>
+      </div>
+      <div class="sv-meta" style="margin:0 0 12px"><span>${escapeHtml(s.teacherName || '')} 老师 · 共 ${s.questions.length} 题</span></div>
+      ${s.questions.map((q, i) => {
+        let body = '';
+        if (q.type === 'text') {
+          body = `<textarea class="textarea" data-fill-text="${q.id}" maxlength="1000" placeholder="请填写…"></textarea>`;
+        } else {
+          const inputType = q.type === 'multi' ? 'checkbox' : 'radio'; // single 与 boolean 均为单选
+          body = q.options.map((o) => `
+            <label class="choice">
+              <input type="${inputType}" name="q${q.id}" value="${escapeHtml(o)}" />
+              <span>${escapeHtml(o)}</span>
+            </label>`).join('');
+        }
+        return `
+          <div class="sv-fq" data-fqid="${q.id}">
+            <p class="sv-fq__stem"><span class="sv-fq__no">${i + 1}.</span><span>${escapeHtml(q.stem)}</span><span class="tag">${TYPE_LABEL[q.type] || ''}</span></p>
+            ${body}
+          </div>`;
+      }).join('')}`;
+    // 点击孩子姓名：弹 Toast 显示学籍编号
+    const fkid = $('.kid-name', $('#svFillBody'));
+    if (fkid) fkid.addEventListener('click', () => KAI.showStudentCode(fkid.dataset.kid));
+    openModal('#svFillModal');
+  }
+
+  $('#svSubmit').addEventListener('click', async () => {
+    const s = surveys.find((x) => x.id === fillId);
+    if (!s) return;
+    const items = [];
+    for (const q of s.questions) {
+      if (q.type === 'text') {
+        const v = $(`[data-fill-text="${q.id}"]`).value.trim();
+        if (!v) { showMsg(`请填写第 ${q.id} 题`, 'err'); return; }
+        items.push({ qid: q.id, value: v });
+      } else {
+        const checked = $$(`input[name="q${q.id}"]:checked`);
+        if (!checked.length) { showMsg(`请选择第 ${q.id} 题`, 'err'); return; }
+        items.push({ qid: q.id, value: q.type === 'multi' ? checked.map((c) => c.value) : checked[0].value });
+      }
+    }
+    setLoading($('#svSubmit'), true);
+    try {
+      await api(`/api/surveys/${s.id}/submit`, { method: 'POST', body: JSON.stringify({ items }) });
+      showMsg('问卷已提交，等待老师确认', 'ok');
+      closeModal('#svFillModal');
+      fillId = null;
+      await loadAll();
+    } catch (err) {
+      showMsg(err.message, 'err');
+    } finally {
+      setLoading($('#svSubmit'), false);
+    }
+  });
+
+  /* ---------- 启动 ---------- */
+  loadAll().catch((err) => showMsg(err.message, 'err'));
+})();
+</script>
+</body>
+</html>

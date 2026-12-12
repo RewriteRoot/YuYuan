@@ -1,0 +1,26 @@
+# 1Panel「容器 → 编排」粘贴即用：无需 build、无需 .env 文件
+# 前提：项目代码已上传到服务器 /opt/yuyuan（绝对路径已写死在下方）
+# 配置改这里即可（environment 块）；改完保存 → 编排「更新 / 重启」生效
+services:
+  web:
+    image: node:22-alpine               # 内置 node:sqlite（满足 Node >= 22.5）
+    container_name: yuyuan
+    restart: unless-stopped
+    working_dir: /app
+    # 首次启动自动安装依赖（约 1 分钟），之后走缓存；依赖装在命名卷里不丢
+    command: sh -c "npm install --omit=dev && node server.js"
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      JWT_SECRET: ""                                       # 必改：填一段随机长字符串（openssl rand -hex 32 生成）
+      DEEPSEEK_API_KEY: ""  # 必填：DeepSeek 开放平台 API Key（https://platform.deepseek.com 申请）；留空则使用内置默认建议
+      DEEPSEEK_BASE_URL: "https://api.deepseek.com"
+      DEEPSEEK_MODEL: "deepseek-flash"
+      TEACHER_REGISTER_CODE: "默认"                              # 必改：教师注册口令（教师注册时必填）
+      PARENT_REGISTER_CODE: "默认"                             # 必改：家长注册口令（与教师口令分开，可自行修改）
+    volumes:
+      - /opt/yuyuan:/app                     # 代码目录（SQLite 存在其中 data/ 子目录，重建容器勿清空该目录）
+      - kindergarten-node-modules:/app/node_modules   # 依赖缓存卷
+volumes:
+  kindergarten-node-modules:

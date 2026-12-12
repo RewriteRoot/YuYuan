@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>儿童档案 · 芋圆・让共育更亲近、更清晰、更安心</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="app">
+  <!-- 顶栏：标题 + 导航 -->
+  <header class="app__head">
+    <div>
+      <h1 class="app__title">芋圆・让共育更亲近、更清晰、更安心</h1>
+      <p class="app__sub" id="pageSub">儿童档案</p>
+    </div>
+    <nav class="app__nav">
+      <div class="app__user nav-group">
+        <button class="nav-btn" id="backBtn" type="button">返回主页</button>
+      </div>
+      <div class="app__user" title="登录账号">
+        <b id="userName">用户</b>
+        <span class="role-chip" id="roleChip">教师</span>
+      </div>
+    </nav>
+  </header>
+
+  <div class="app__grid" style="grid-template-columns: 1fr">
+    <section class="card">
+      <div class="sv-top">
+        <h2 class="card__t">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          儿童档案
+        </h2>
+      </div>
+      <div class="pf-row">
+        <span class="pf-chips__label">选择班级</span>
+        <div class="pf-chips" id="classChips"></div>
+      </div>
+      <div class="pf-row">
+        <span class="pf-chips__label">选择孩子</span>
+        <div class="pf-chips" id="childChips"></div>
+      </div>
+      <div id="profileBody"></div>
+      <p class="card__hint">Developer ZhaoEntang</p>
+    </section>
+  </div>
+</div>
+
+<footer class="page-foot">Developer ZhaoEntang</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { $, api, showMsg, escapeHtml, renderRecord } = KAI;
+  const user = KAI.guard();
+  if (!user) return;
+
+  /* ---------- 页面基础信息 ---------- */
+  const isTeacher = user.role === 'teacher';
+  $('#pageSub').textContent = isTeacher ? '教师端 · 汇总每个孩子的问卷、训练与沟通记录' : '家长端 · 查看自己孩子的成长档案';
+  $('#userName').textContent = user.username;
+  $('#roleChip').textContent = isTeacher ? '教师' : '家长';
+  $('#backBtn').addEventListener('click', () => {
+    location.href = isTeacher ? '/teacher.html' : '/parent.html';
+  });
+
+  /* ---------- 状态 ---------- */
+  const PER_PAGE = 2; // 每个板块每页条数
+  let groups = [];       // [{name: 班级名, children: [{id, name, className}]}]
+  let currentClass = ''; // 当前班级
+  let currentChild = ''; // 当前孩子
+  let lastProfile = null;
+  const pageState = { surveys: 1, records: 1 };
+
+  const SV_STATUS = {
+    collecting: { label: '收集中', cls: 'tag--amber' },
+    submitted:  { label: '待确认', cls: 'tag--primary' },
+    reviewing:  { label: '待复核', cls: 'tag--violet' },
+    reviewed:   { label: '已复核', cls: 'tag--green' },
+    finalized:  { label: '已定稿', cls: 'tag--done' }
+  };
+  const TYPE_LABEL = { single: '单选题', multi: '多选题', text: '简答题' };
+  /* 按题目顺序取家长答案，拼成一行 */
+  const answerLi = (q, items) => {
+    const it = (items || []).find((x) => x.qid === q.id);
+    const v = it ? (Array.isArray(it.value) ? it.value.join('、') : it.value) : '—';
+    return `<li><span class="sv-ans__q">${escapeHtml(q.stem)}</span>${escapeHtml(v)}</li>`;
+  };
+  const statusTag = (st) => {
+    const s = SV_STATUS[st] || { label: st, cls: '' };
+    return `<span class="tag ${s.cls}">${s.label}</span>`;
+  };
+  const sec = (title, count, inner) => `
+    <div class="pf-sec">
+      <h3 class="pf-sec__t">${title}<span class="tag">${count}</span></h3>
+      ${inner}
+    </div>`;
+
+  /* ---------- 班级 / 孩子选择 ---------- */
+  function renderClassChips() {
+    const box = $('#classChips');
+    box.innerHTML = '';
+    if (!groups.length) {
+      box.innerHTML = '<p class="card__hint">暂无可查看的孩子档案</p>';
+      return;
+    }
+    for (const g of groups) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pf-chip' + (g.name === currentClass ? ' is-active' : '');
+      b.textContent = `${g.name}（${g.children.length}）`;
+      b.addEventListener('click', () => {
+        currentClass = g.name;
+        currentChild = '';
+        lastProfile = null;
+        renderAll();
+      });
+      box.appendChild(b);
+    }
+  }
+
+  function renderChildChips() {
+    const box = $('#childChips');
+    box.innerHTML = '';
+    const g = groups.find((x) => x.name === currentClass);
+    if (!g || !g.children.length) {
+      box.innerHTML = '<p class="card__hint">该班级暂无孩子</p>';
+      return;
+    }
+    for (const c of g.children) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pf-chip kid-lp' + (c.name === currentChild ? ' is-active' : '');
+      b.textContent = c.name;
+      // 长按姓名查看学籍编号（不干扰切换，先于切换逻辑绑定）
+      KAI.bindLongPressCode(b, c.name);
+      b.addEventListener('click', () => openChild(c.name));
+      box.appendChild(b);
+    }
+  }
+
+  function renderAll() {
+    renderClassChips();
+    renderChildChips();
+    if (!currentChild) $('#profileBody').innerHTML = '<p class="card__hint">请选择孩子查看档案</p>';
+  }
+
+  /* ---------- 分页器（每页 2 条） ---------- */
+  function totalPages(key) {
+    const n = lastProfile ? (lastProfile[key] || []).length : 0;
+    return Math.max(1, Math.ceil(n / PER_PAGE));
+  }
+  function pagerHtml(key) {
+    const total = totalPages(key);
+    const p = Math.min(pageState[key], total);
+    return `<div class="pf-pager">
+      <button type="button" class="pf-pg" data-key="${key}" data-dir="prev" ${p <= 1 ? 'disabled' : ''}>上一页</button>
+      <span>第 ${p} / ${total} 页</span>
+      <button type="button" class="pf-pg" data-key="${key}" data-dir="next" ${p >= total ? 'disabled' : ''}>下一页</button>
+    </div>`;
+  }
+  $('#profileBody').addEventListener('click', (e) => {
+    /* 「第 N 次调查」按钮：展开/收起该次问卷的题目 */
+    const roundBtn = e.target.closest('.pf-round');
+    if (roundBtn) {
+      const qs = document.getElementById('qs-' + roundBtn.dataset.round);
+      const rs = document.getElementById('rs-' + roundBtn.dataset.round);
+      const show = qs ? qs.hidden : false; // 以题目区当前状态为准：点击后一起展开/收起
+      if (qs) qs.hidden = !show;
+      if (rs) rs.hidden = !show;
+      roundBtn.classList.toggle('is-active', show);
+      return;
+    }
+    const btn = e.target.closest('.pf-pg');
+    if (!btn || btn.disabled) return;
+    const key = btn.dataset.key;
+    const d = btn.dataset.dir === 'next' ? 1 : -1;
+    pageState[key] = Math.min(totalPages(key), Math.max(1, pageState[key] + d));
+    if (lastProfile) renderProfile(lastProfile);
+  });
+
+  /* ---------- 档案渲染 ---------- */
+  function renderProfile(p) {
+    lastProfile = p;
+    for (const k of Object.keys(pageState)) pageState[k] = Math.min(pageState[k], totalPages(k));
+    const slice = (key) => (p[key] || []).slice((pageState[key] - 1) * PER_PAGE, pageState[key] * PER_PAGE);
+
+    const head = `
+      <div class="sv-head" style="margin-top:14px">
+        <span class="sv-title" style="font-size:16px">${escapeHtml(p.child)}</span>
+        ${p.className ? `<span class="tag tag--primary">${escapeHtml(p.className)}</span>` : ''}
+        ${p.parents.map((n) => `<span class="tag">家长：${escapeHtml(n)}</span>`).join('')}
+      </div>`;
+
+    const surveysHtml = sec('问卷调查', p.surveys.length,
+      (slice('surveys').map((s, i) => {
+        const round = p.surveys.length - (pageState.surveys - 1) * PER_PAGE - i; // 列表按新→旧排序，第 N 次
+        const qsHtml = s.questions.map((q, qi) =>
+          `<p class="pf-q"><b>${qi + 1}.</b><span>${escapeHtml(q.stem)}</span><span class="tag">${TYPE_LABEL[q.type] || ''}</span></p>`).join('');
+        const results = isTeacher
+          ? ((s.answers || []).map((a) => `
+              <div class="sv-ans">
+                <div class="sv-ans__head"><b>${escapeHtml(a.parentName)}</b><span>提交于 ${escapeHtml(a.submittedAt || '')}</span></div>
+                <ul>${s.questions.map((q) => answerLi(q, a.items)).join('')}</ul>
+              </div>`).join('') || '<p class="card__hint">家长还没有提交作答</p>')
+          : (s.answered
+              ? `<div class="sv-ans">
+                  <div class="sv-ans__head"><b>我的作答</b></div>
+                  <ul>${s.questions.map((q) => answerLi(q, s.myItems)).join('')}</ul>
+                </div>`
+              : '<p class="card__hint">未提交作答</p>');
+        const ai = s.aiResult;
+        const aiHtml = ai
+          ? `<div class="sv-ai">
+              <div class="sv-ai__t">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                AI 情况分析与训练活动建议
+              </div>
+              <p class="sv-ai__a">${escapeHtml(ai.analysis)}</p>
+              <ul>${ai.suggestions.map((x, j) => `<li><b>${j + 1}</b><span>${escapeHtml(x)}</span></li>`).join('')}</ul>
+            </div>`
+          : '';
+        return `
+          <div class="survey-item">
+            <div class="sv-head">
+              <button class="pf-round" type="button" data-round="${s.id}">第 ${round} 次调查</button>
+              <span class="sv-title">${escapeHtml(s.title)}</span>
+              ${statusTag(s.status)}
+            </div>
+            <div class="sv-meta"><span>共 ${s.questions.length} 题 · ${escapeHtml(s.teacherName || '')} 创建于 ${escapeHtml(s.createdAt || '')} · ${isTeacher
+              ? `已收到 ${s.answers.length} 份作答`
+              : (s.answered ? `我已提交于 ${escapeHtml(s.submittedAt || '')}` : '未提交')}</span></div>
+            <div class="pf-qs" id="qs-${s.id}" hidden>${qsHtml}</div>
+            <div class="pf-results">
+              <div class="pf-answers" id="rs-${s.id}" hidden>${results}</div>
+              ${aiHtml}
+            </div>
+          </div>`;
+      }).join('') || '<p class="card__hint">暂无问卷</p>') + pagerHtml('surveys'));
+
+    const recordsHtml = sec('观察记录与训练建议', p.records.length, '<div id="recSlot"></div>' + pagerHtml('records'));
+
+    $('#profileBody').innerHTML = head + surveysHtml + recordsHtml;
+
+    const slot = $('#recSlot');
+    const recs = slice('records');
+    if (recs.length) recs.forEach((r) => slot.appendChild(renderRecord(r)));
+    else slot.innerHTML = '<p class="card__hint">暂无观察记录</p>';
+  }
+
+  /* ---------- 数据加载 ---------- */
+  async function openChild(name) {
+    currentChild = name;
+    renderChildChips();
+    try {
+      const res = await api(`/api/profiles/${encodeURIComponent(name)}`);
+      for (const k of Object.keys(pageState)) pageState[k] = 1;
+      renderProfile(res.profile);
+    } catch (err) {
+      showMsg(err.message, 'err');
+    }
+  }
+
+  async function loadAll() {
+    const res = await api('/api/profiles');
+    const map = new Map();
+    for (const c of (res.children || [])) {
+      const key = c.className || '未分班';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(c);
+    }
+    groups = Array.from(map.entries()).map(([name, cs]) => ({ name, children: cs }));
+    if (!groups.some((g) => g.name === currentClass)) {
+      currentClass = groups.length ? groups[0].name : '';
+      currentChild = '';
+      lastProfile = null;
+    }
+    renderAll();
+  }
+
+  loadAll().catch((err) => showMsg(err.message, 'err'));
+})();
+</script>
+</body>
+</html>

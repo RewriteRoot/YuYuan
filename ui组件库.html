@@ -1,0 +1,3787 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="theme-blue">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>轻 UI · 纯色块组件库（82 组件）</title>
+<style>
+/* =========================================================================
+   0. 设计令牌 —— 中性灰阶三套主题完全一致，只有主色不同
+   ========================================================================= */
+:root{
+  --r: 8px;
+
+  --d1: 110ms;
+  --d2: 180ms;
+  --d3: 280ms;
+  --e-out: cubic-bezier(.22,.61,.36,1);
+  --e-io:  cubic-bezier(.4,0,.2,1);
+  --e-back: cubic-bezier(.34,1.28,.64,1);
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 中性灰阶：三套主题共用，永不改变 */
+  --bg:        #eff0f3;
+  --surface:   #ffffff;
+  --surface-2: #e8e9ed;
+  --surface-3: #d9dbe0;
+  --surface-4: #c4c6cc;
+  --text:      #17181b;
+  --text-2:    #55575e;
+  --text-3:    #85878e;
+  --on-primary:#ffffff;
+
+  /* 语义色 */
+  --ok:    #1a8a52;  --ok-bg:    #d9f2e4;
+  --warn:  #94670a;  --warn-bg:  #f9eed1;
+  --err:   #c0343c;  --err-bg:   #fbe2e4;
+  --info:  #2264b0;  --info-bg:  #dfebf9;
+
+  /* 层级阴影：仅用于浮层 */
+  --sh-1: 0 2px 6px rgba(20,21,24,.07);
+  --sh-2: 0 6px 18px rgba(20,21,24,.10);
+  --sh-3: 0 14px 36px rgba(20,21,24,.14);
+
+  --overlay: rgba(18,19,22,.40);
+}
+
+/* 主题 A：黑白 */
+.theme-mono{
+  --primary:#1f2024; --primary-h:#34353b; --primary-a:#0b0c0e;
+  --primary-bg:#e2e3e7; --primary-ring:rgba(31,32,36,.22);
+}
+/* 主题 B：Win 蓝 */
+.theme-blue{
+  --primary:#0a63c9; --primary-h:#1a76dd; --primary-a:#084fa4;
+  --primary-bg:#dbe9fb; --primary-ring:rgba(10,99,201,.24);
+}
+/* 主题 C：淡粉红 */
+.theme-pink{
+  --primary:#c0436d; --primary-h:#d15680; --primary-a:#a5355b;
+  --primary-bg:#fbe0eb; --primary-ring:rgba(192,67,109,.24);
+}
+
+/* =========================================================================
+   1. 基础重置
+   ========================================================================= */
+*,*::before,*::after{ box-sizing:border-box; }
+body{
+  margin:0; font-family:var(--font); font-size:14px; line-height:1.6;
+  background:var(--bg); color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{ font:inherit; color:inherit; }
+img{ max-width:100%; display:block; }
+a{ color:var(--primary); }
+
+/* 主题切换时开启全局颜色过渡，结束后移除 */
+.theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after{
+  transition: background-color var(--d3) var(--e-io),
+              color var(--d3) var(--e-io),
+              border-color var(--d3) var(--e-io) !important;
+}
+
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--primary);
+  outline-offset:2px;
+  border-radius:var(--r);
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+/* =========================================================================
+   2. 演示页骨架
+   ========================================================================= */
+.top{
+  position:sticky; top:0; z-index:90;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:12px 24px;
+  background:var(--surface);
+}
+.brand{ display:flex; align-items:center; gap:10px; }
+.brand__mark{
+  width:24px; height:24px; border-radius:var(--r); flex:none;
+  background:var(--primary); position:relative;
+}
+.brand__mark::after{
+  content:""; position:absolute; right:6px; top:6px;
+  width:8px; height:8px; border-radius:3px; background:var(--on-primary);
+}
+.brand__name{ font-weight:600; letter-spacing:.01em; }
+.brand__meta{ font-size:12px; color:var(--text-3); }
+
+.wrap{
+  display:grid; grid-template-columns:196px minmax(0,1fr);
+  gap:26px; max-width:1500px; margin:0 auto; padding:22px 24px 80px;
+}
+.side{ position:sticky; top:72px; align-self:start; max-height:calc(100vh - 96px); overflow:auto; }
+.main{ min-width:0; }
+
+.sec{ margin-bottom:36px; scroll-margin-top:76px; }
+.sec__head{
+  display:flex; align-items:baseline; gap:10px; margin:0 0 14px;
+}
+.sec__title{ margin:0; font-size:15px; font-weight:600; letter-spacing:.01em; }
+.sec__count{
+  font-size:11.5px; font-weight:600; color:var(--primary-a);
+  background:var(--primary-bg); padding:2px 8px; border-radius:var(--r);
+}
+.dg{ display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); }
+.dg--full{ grid-template-columns:1fr; }
+
+/* 演示卡：无悬浮阴影、无位移，纯静态色块 */
+.demo{
+  background:var(--surface); border-radius:var(--r); padding:0;
+}
+.demo__head{
+  padding:14px 16px 0; font-size:12.5px; font-weight:600;
+  color:var(--text-3); letter-spacing:.02em;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.demo__body{ padding:12px 16px 18px; }
+.row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.col{ display:flex; flex-direction:column; gap:12px; }
+.note{ font-size:12px; color:var(--text-3); }
+
+/* =========================================================================
+   3. 基础组件（12）
+   ========================================================================= */
+
+/* 3.1 按钮 */
+.ui-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:36px; padding:0 16px;
+  border:0; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text);
+  font-size:14px; font-weight:500; line-height:1;
+  cursor:pointer; user-select:none; white-space:nowrap;
+  transition:background-color var(--d1) var(--e-out),
+             color var(--d1) var(--e-out),
+             transform var(--d1) var(--e-out);
+}
+.ui-btn:hover{ background:var(--surface-3); }
+.ui-btn:active{ transform:translateY(1px) scale(.985); }
+.ui-btn[disabled]{ opacity:.42; cursor:not-allowed; transform:none; }
+.ui-btn--primary{ background:var(--primary); color:var(--on-primary); }
+.ui-btn--primary:hover{ background:var(--primary-h); }
+.ui-btn--primary:active{ background:var(--primary-a); }
+.ui-btn--soft{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-btn--soft:hover{ background:var(--primary-bg); color:var(--primary); }
+.ui-btn--ghost{ background:transparent; color:var(--text-2); }
+.ui-btn--ghost:hover{ background:var(--surface-2); color:var(--text); }
+.ui-btn--danger{ background:var(--err); color:#fff; }
+.ui-btn--danger:hover{ background:#a52c33; }
+.ui-btn--sm{ height:30px; padding:0 12px; font-size:13px; }
+.ui-btn--lg{ height:44px; padding:0 22px; font-size:15px; }
+.ui-btn--block{ width:100%; }
+.ui-btn--loading{ pointer-events:none; opacity:.72; }
+
+/* 3.2 图标按钮 */
+.ui-ibtn{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:36px; height:36px; flex:none;
+  border:0; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-2);
+  cursor:pointer;
+  transition:background-color var(--d1) var(--e-out),
+             color var(--d1) var(--e-out),
+             transform var(--d1) var(--e-out);
+}
+.ui-ibtn:hover{ background:var(--surface-3); color:var(--text); }
+.ui-ibtn:active{ transform:scale(.93); }
+.ui-ibtn--sm{ width:28px; height:28px; }
+.ui-ibtn--lg{ width:44px; height:44px; }
+.ui-ibtn--primary{ background:var(--primary); color:var(--on-primary); }
+.ui-ibtn--primary:hover{ background:var(--primary-h); color:var(--on-primary); }
+.ui-ibtn--ghost{ background:transparent; }
+.ui-ibtn--ghost:hover{ background:var(--surface-2); }
+.ui-ibtn[disabled]{ opacity:.42; cursor:not-allowed; }
+
+.ic{ width:16px; height:16px; flex:none; fill:none; stroke:currentColor;
+     stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* 3.3 链接 */
+.ui-link{
+  color:var(--primary); text-decoration:none; font-weight:500;
+  border-radius:var(--r);
+  transition:color var(--d1) var(--e-out);
+}
+.ui-link:hover{ color:var(--primary-h); }
+.ui-link:active{ color:var(--primary-a); }
+.ui-link--muted{ color:var(--text-2); font-weight:400; }
+.ui-link--muted:hover{ color:var(--text); }
+
+/* 3.4 标题 */
+.ui-h1,.ui-h2,.ui-h3,.ui-h4{ margin:0; font-weight:600; line-height:1.32; }
+.ui-h1{ font-size:28px; letter-spacing:-.015em; }
+.ui-h2{ font-size:21px; letter-spacing:-.01em; }
+.ui-h3{ font-size:16px; }
+.ui-h4{ font-size:14px; }
+
+/* 3.5 正文 */
+.ui-p{ margin:0; color:var(--text); }
+.ui-p--sm{ font-size:13px; }
+.ui-p--lg{ font-size:16px; }
+.ui-p--2{ color:var(--text-2); }
+.ui-p--3{ color:var(--text-3); }
+.ui-p--b{ font-weight:600; }
+
+/* 3.6 分割线（库中唯一的细线组件） */
+.ui-hr{
+  border:0; height:1px; margin:16px 0; border-radius:var(--r);
+  background:var(--surface-3);
+}
+.ui-hr--thick{ height:4px; background:var(--surface-2); }
+.ui-hr--text{
+  height:auto; background:none; display:flex; align-items:center; gap:12px;
+  font-size:12px; color:var(--text-3);
+}
+.ui-hr--text::before,
+.ui-hr--text::after{ content:""; flex:1; height:1px; background:var(--surface-3); border-radius:var(--r); }
+.ui-hr--vert{ width:1px; height:16px; margin:0 6px; display:inline-block; vertical-align:middle; background:var(--surface-3); }
+
+/* 3.7 标签 */
+.ui-tag{
+  display:inline-flex; align-items:center; gap:5px;
+  height:24px; padding:0 9px; border-radius:var(--r);
+  font-size:12px; font-weight:500; line-height:1;
+  background:var(--surface-2); color:var(--text-2);
+}
+.ui-tag--primary{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-tag--ok{ background:var(--ok-bg); color:var(--ok); }
+.ui-tag--warn{ background:var(--warn-bg); color:var(--warn); }
+.ui-tag--err{ background:var(--err-bg); color:var(--err); }
+.ui-tag--solid{ background:var(--primary); color:var(--on-primary); }
+.ui-tag__x{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:14px; height:14px; padding:0; border:0; cursor:pointer;
+  background:transparent; color:inherit; opacity:.55; border-radius:var(--r);
+  transition:opacity var(--d1) var(--e-out);
+}
+.ui-tag__x:hover{ opacity:1; }
+
+/* 3.8 徽标 */
+.ui-badge{ position:relative; display:inline-flex; }
+.ui-badge__n{
+  position:absolute; top:-5px; right:-5px; z-index:2;
+  min-width:18px; height:18px; padding:0 5px;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:600; line-height:1;
+  border-radius:var(--r);
+  background:var(--err); color:#fff;
+  box-shadow:0 0 0 2px var(--surface);
+}
+.ui-badge__n--primary{ background:var(--primary); }
+.ui-badge__n--ok{ background:var(--ok); }
+.ui-badge__n--quiet{ background:var(--surface-3); color:var(--text-2); }
+
+/* 3.9 头像 */
+.ui-av{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:36px; height:36px; flex:none; border-radius:50%;
+  background:var(--surface-2); color:var(--text-2);
+  font-size:13px; font-weight:600; user-select:none; overflow:hidden;
+}
+.ui-av--sm{ width:26px; height:26px; font-size:11px; }
+.ui-av--lg{ width:52px; height:52px; font-size:17px; }
+.ui-av--primary{ background:var(--primary); color:var(--on-primary); }
+.ui-av--soft{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-av--sq{ border-radius:var(--r); }
+.ui-av-group{ display:inline-flex; }
+.ui-av-group .ui-av{ margin-left:-9px; box-shadow:0 0 0 2px var(--surface); }
+.ui-av-group .ui-av:first-child{ margin-left:0; }
+
+/* 3.10 代码 */
+.ui-code{
+  font-family:var(--mono); font-size:12.5px;
+  padding:3px 7px; border-radius:var(--r);
+  background:var(--primary-bg); color:var(--primary-a);
+}
+.ui-pre{
+  margin:0; padding:14px 16px; border-radius:var(--r);
+  font-family:var(--mono); font-size:12.5px; line-height:1.75;
+  background:var(--surface-2); color:var(--text);
+  overflow:auto; white-space:pre;
+}
+
+/* 3.11 键帽 */
+.ui-kbd{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:22px; height:22px; padding:0 6px;
+  font-family:var(--mono); font-size:11.5px; font-weight:600;
+  border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-2);
+  box-shadow:0 1.5px 0 var(--surface-4);
+}
+
+/* 3.12 色板 */
+.ui-swatch-row{ display:flex; flex-wrap:wrap; gap:8px; }
+.ui-swatch{
+  width:34px; height:34px; border-radius:var(--r);
+  background:var(--c); cursor:pointer; padding:0; border:0;
+  transition:transform var(--d1) var(--e-out);
+}
+.ui-swatch:hover{ transform:scale(1.08); }
+.ui-swatch:active{ transform:scale(.94); }
+.ui-swatch.is-on{ box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
+
+/* =========================================================================
+   4. 表单组件（20）
+   ========================================================================= */
+
+/* 输入类：统一无边框色块 */
+.ui-in,
+.ui-ta,
+.ui-sel{
+  width:100%;
+  border:0; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text);
+  transition:background-color var(--d2) var(--e-out),
+             box-shadow var(--d2) var(--e-out);
+}
+.ui-in,.ui-sel{ height:38px; padding:0 12px; }
+.ui-ta{ padding:10px 12px; min-height:88px; resize:vertical; line-height:1.65; }
+.ui-in::placeholder,.ui-ta::placeholder{ color:var(--text-3); }
+.ui-in:hover,.ui-ta:hover,.ui-sel:hover{ background:var(--surface-3); }
+.ui-in:focus,.ui-ta:focus,.ui-sel:focus{
+  outline:none; background:var(--surface);
+  box-shadow:0 0 0 3px var(--primary-ring);
+}
+.ui-in[disabled],.ui-ta[disabled],.ui-sel[disabled]{
+  opacity:.5; cursor:not-allowed; background:var(--surface-2);
+}
+.ui-in.is-err{ box-shadow:0 0 0 3px rgba(192,52,60,.24); }
+
+.ui-ing{
+  display:flex; align-items:center;
+  background:var(--surface-2); border-radius:var(--r); overflow:hidden;
+  transition:background-color var(--d2) var(--e-out), box-shadow var(--d2) var(--e-out);
+}
+.ui-ing:focus-within{ background:var(--surface); box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-ing .ui-in{ background:transparent; box-shadow:none; }
+.ui-ing__add{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  padding:0 12px; color:var(--text-3); font-size:13px;
+}
+.ui-ing__btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  height:100%; padding:0 12px; border:0; cursor:pointer;
+  background:transparent; color:var(--text-3); border-radius:var(--r);
+  transition:background-color var(--d1) var(--e-out), color var(--d1) var(--e-out);
+}
+.ui-ing__btn:hover{ background:var(--surface-3); color:var(--text); }
+
+/* 4.4 数字输入 */
+.ui-num{
+  display:inline-flex; align-items:center; height:38px;
+  background:var(--surface-2); border-radius:var(--r); overflow:hidden;
+  transition:box-shadow var(--d2) var(--e-out), background-color var(--d2) var(--e-out);
+}
+.ui-num:focus-within{ background:var(--surface); box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-num__b{
+  width:34px; height:100%; border:0; cursor:pointer;
+  background:transparent; color:var(--text-2);
+  display:inline-flex; align-items:center; justify-content:center;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-num__b:hover{ background:var(--surface-3); color:var(--text); }
+.ui-num__b:active{ background:var(--surface-4); }
+.ui-num__i{
+  width:58px; height:100%; border:0; text-align:center; outline:none;
+  background:transparent; color:var(--text); font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;
+}
+.ui-num__i::-webkit-outer-spin-button,
+.ui-num__i::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+
+/* 4.5 单选框 —— 圆点用 inset 精确居中 */
+.ui-radio{ display:inline-flex; align-items:center; gap:9px; cursor:pointer; user-select:none; }
+.ui-radio input{ position:absolute; opacity:0; width:0; height:0; }
+.ui-radio__b{
+  width:19px; height:19px; flex:none; border-radius:50%;
+  background:var(--surface-2); position:relative;
+  transition:background-color var(--d2) var(--e-out);
+}
+.ui-radio__b::after{
+  content:""; position:absolute; inset:5px; border-radius:50%;
+  background:var(--on-primary); transform:scale(0); opacity:0;
+  transition:transform var(--d2) var(--e-back), opacity var(--d2) var(--e-out);
+}
+.ui-radio:hover .ui-radio__b{ background:var(--surface-3); }
+.ui-radio input:checked + .ui-radio__b{ background:var(--primary); }
+.ui-radio input:checked + .ui-radio__b::after{ transform:scale(1); opacity:1; }
+.ui-radio input:focus-visible + .ui-radio__b{ box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-radio input[disabled] + .ui-radio__b{ opacity:.42; }
+.ui-radio input[disabled] ~ span{ opacity:.42; }
+
+/* 4.6 复选框 —— 对勾居中修正 */
+.ui-check{ display:inline-flex; align-items:center; gap:9px; cursor:pointer; user-select:none; }
+.ui-check input{ position:absolute; opacity:0; width:0; height:0; }
+.ui-check__b{
+  width:19px; height:19px; flex:none; border-radius:var(--r);
+  background:var(--surface-2); position:relative;
+  transition:background-color var(--d2) var(--e-out);
+}
+/* 对勾：以父盒中心为锚点，旋转后视觉重心上移 1.5px 完成居中 */
+.ui-check__b::after{
+  content:"";
+  position:absolute;
+  left:50%; top:50%;
+  width:4px; height:8px;
+  border-right:2px solid var(--on-primary);
+  border-bottom:2px solid var(--on-primary);
+  transform:translate(-50%, calc(-50% - 1.5px)) rotate(45deg) scale(0);
+  transform-origin:center center;
+  opacity:0;
+  transition:transform var(--d2) var(--e-back), opacity var(--d2) var(--e-out);
+}
+.ui-check:hover .ui-check__b{ background:var(--surface-3); }
+.ui-check input:checked + .ui-check__b{ background:var(--primary); }
+.ui-check input:checked + .ui-check__b::after{
+  transform:translate(-50%, calc(-50% - 1.5px)) rotate(45deg) scale(1);
+  opacity:1;
+}
+.ui-check input:indeterminate + .ui-check__b{ background:var(--primary); }
+/* 半选横线：同样以中心为锚点，抵消 2px 边框造成的偏移 */
+.ui-check input:indeterminate + .ui-check__b::after{
+  left:50%; top:50%;
+  width:9px; height:0;
+  border-right:0;
+  border-bottom:2px solid var(--on-primary);
+  transform:translate(-50%, calc(-50% - 1px));
+  opacity:1;
+}
+.ui-check input:focus-visible + .ui-check__b{ box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-check input[disabled] + .ui-check__b{ opacity:.42; }
+.ui-check input[disabled] ~ span{ opacity:.42; }
+
+/* 4.7 开关 */
+.ui-sw{ display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none; }
+.ui-sw input{ position:absolute; opacity:0; width:0; height:0; }
+.ui-sw__t{
+  width:44px; height:25px; flex:none; padding:3px; border-radius:var(--r);
+  background:var(--surface-3);
+  transition:background-color var(--d2) var(--e-out);
+}
+.ui-sw__k{
+  width:19px; height:19px; border-radius:6px; background:var(--surface);
+  box-shadow:0 1px 3px rgba(0,0,0,.16);
+  transition:transform var(--d2) var(--e-back);
+}
+.ui-sw:hover .ui-sw__t{ background:var(--surface-4); }
+.ui-sw input:checked + .ui-sw__t{ background:var(--primary); }
+.ui-sw input:checked + .ui-sw__t .ui-sw__k{ transform:translateX(19px); }
+.ui-sw input:focus-visible + .ui-sw__t{ box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-sw input[disabled] + .ui-sw__t{ opacity:.42; }
+
+/* 通用浮层 */
+.ui-pop{ position:relative; display:inline-block; }
+.ui-pop__panel{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:70;
+  min-width:100%; width:max-content; max-width:340px;
+  padding:6px;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top left; pointer-events:none;
+  max-height:300px; overflow:auto;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-pop.is-open > .ui-pop__panel{
+  opacity:1; transform:translateY(0) scale(1); pointer-events:auto;
+}
+.ui-pop__panel--r{ left:auto; right:0; transform-origin:top right; }
+
+/* 选项：右侧预留对勾位，选中态用伪元素绘制对勾，避免错位 */
+.ui-opt{
+  position:relative;
+  display:flex; align-items:center; gap:9px; width:100%;
+  padding:8px 32px 8px 10px; border:0; border-radius:var(--r);
+  background:transparent; color:var(--text);
+  font-size:13.5px; text-align:left; cursor:pointer;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-opt:hover{ background:var(--surface-2); }
+.ui-opt.is-on{ background:var(--primary-bg); color:var(--primary-a); font-weight:500; }
+.ui-opt[disabled]{ opacity:.42; cursor:not-allowed; }
+/* 对勾：以选项右侧垂直中心为锚点，视觉重心上移 1px 完成居中 */
+.ui-opt.is-on::after{
+  content:"";
+  position:absolute;
+  right:11px; top:50%;
+  width:4px; height:8px;
+  margin-top:-6px;
+  border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;
+  transform:rotate(45deg);
+  transform-origin:center center;
+}
+
+/* 4.8 下拉选择 */
+.ui-select .ui-select__tg{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  text-align:left; cursor:pointer;
+}
+.ui-select__ar{ color:var(--text-3); transition:transform var(--d2) var(--e-out); }
+.ui-select.is-open .ui-select__ar{ transform:rotate(180deg); }
+.ui-select .ui-pop__panel{ width:100%; }
+
+/* 4.9 滑块 */
+.ui-slider{ display:flex; align-items:center; gap:14px; width:100%; }
+.ui-slider input[type=range]{
+  -webkit-appearance:none; appearance:none;
+  flex:1; height:6px; border-radius:var(--r);
+  background:var(--surface-3); outline:none; cursor:pointer;
+}
+.ui-slider input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:18px; height:18px; border-radius:var(--r);
+  background:var(--primary); border:3px solid var(--surface);
+  box-shadow:0 1px 4px rgba(0,0,0,.16);
+  transition:transform var(--d1) var(--e-out);
+}
+.ui-slider input[type=range]::-webkit-slider-thumb:hover{ transform:scale(1.12); }
+.ui-slider input[type=range]::-webkit-slider-thumb:active{ transform:scale(1.25); }
+.ui-slider input[type=range]::-moz-range-thumb{
+  width:18px; height:18px; border-radius:var(--r);
+  background:var(--primary); border:3px solid var(--surface); cursor:pointer;
+}
+.ui-slider__v{
+  min-width:46px; text-align:right; font-family:var(--mono);
+  font-size:12.5px; color:var(--text-2); font-variant-numeric:tabular-nums;
+}
+
+/* 4.10 评分 */
+.ui-rate{ display:inline-flex; gap:3px; }
+.ui-rate__i{
+  width:24px; height:24px; padding:0; border:0; background:transparent;
+  cursor:pointer; color:var(--surface-4);
+  transition:transform var(--d1) var(--e-back), color var(--d1) var(--e-out);
+}
+.ui-rate__i:hover{ transform:scale(1.16); }
+.ui-rate__i.is-on{ color:var(--warn); }
+.ui-rate__i svg{ width:100%; height:100%; fill:currentColor; stroke:none; }
+
+/* 4.11 日期选择器 */
+.ui-dp{ position:relative; display:inline-block; }
+.ui-dp__tg{ display:flex; align-items:center; gap:9px; cursor:pointer; text-align:left; }
+.ui-dp__pop{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:70;
+  width:276px; padding:14px;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top left; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-dp.is-open .ui-dp__pop{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+
+.cal__h{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.cal__t{ font-size:13.5px; font-weight:600; }
+.cal__nav{ display:flex; gap:4px; }
+.cal__w,.cal__g{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.cal__w span{ text-align:center; font-size:11px; color:var(--text-3); padding:4px 0; }
+.cal__d{
+  height:34px; border:0; border-radius:var(--r); cursor:pointer;
+  background:transparent; color:var(--text); font-size:13px;
+  transition:background-color var(--d1) var(--e-out), color var(--d1) var(--e-out);
+}
+.cal__d:hover{ background:var(--surface-2); }
+.cal__d.is-out{ color:var(--text-3); }
+.cal__d.is-today{ color:var(--primary); font-weight:600; }
+.cal__d.is-on{ background:var(--primary); color:var(--on-primary); font-weight:600; }
+
+/* 4.12 时间选择器 */
+.ui-tp{ display:inline-flex; align-items:center; gap:8px; }
+.ui-tp .ui-sel{ width:82px; }
+
+/* 4.13 级联选择 */
+.ui-cas{ position:relative; display:inline-block; }
+.ui-cas__pop{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:70;
+  display:flex; gap:4px; padding:6px;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top left; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-cas.is-open .ui-cas__pop{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.ui-cas__col{
+  min-width:120px; max-height:230px; overflow:auto;
+  display:flex; flex-direction:column; gap:2px;
+}
+.ui-cas__col + .ui-cas__col{ border-left:4px solid var(--surface-2); padding-left:4px; }
+
+/* 4.14 文件上传 */
+.ui-up{ display:flex; flex-direction:column; gap:10px; }
+.ui-up__drop{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; padding:24px; cursor:pointer;
+  border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-2);
+  transition:background-color var(--d2) var(--e-out), color var(--d2) var(--e-out);
+}
+.ui-up__drop:hover,.ui-up__drop.is-over{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-up__list{ display:flex; flex-direction:column; gap:6px; }
+.ui-up__f{
+  display:flex; align-items:center; gap:9px;
+  padding:8px 11px; border-radius:var(--r);
+  background:var(--surface-2); font-size:13px;
+}
+.ui-up__f span{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* 4.15 搜索框 */
+.ui-search{ position:relative; }
+.ui-search .ui-in{ padding-left:34px; }
+.ui-search__i{
+  position:absolute; left:11px; top:50%; transform:translateY(-50%);
+  color:var(--text-3); pointer-events:none;
+}
+
+/* 4.16 自动完成 */
+.ui-ac{ position:relative; }
+.ui-ac__pop{
+  position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:70;
+  padding:6px; max-height:230px; overflow:auto;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top center; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-ac.is-open .ui-ac__pop{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.ui-ac__none{ padding:11px; font-size:13px; color:var(--text-3); text-align:center; }
+
+/* 4.17 分段控制器 */
+.ui-seg{
+  display:inline-flex; gap:3px; padding:3px;
+  background:var(--surface-2); border-radius:var(--r);
+}
+.ui-seg__i{
+  height:30px; padding:0 15px; border:0; cursor:pointer;
+  border-radius:var(--r); background:transparent;
+  color:var(--text-2); font-size:13px; font-weight:500;
+  transition:background-color var(--d2) var(--e-out), color var(--d2) var(--e-out);
+}
+.ui-seg__i:hover{ color:var(--text); }
+.ui-seg__i.is-on{ background:var(--surface); color:var(--primary-a); }
+
+/* 4.18 标签输入 */
+.ui-ti{
+  display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+  min-height:38px; padding:6px 8px; border-radius:var(--r);
+  background:var(--surface-2); cursor:text;
+  transition:background-color var(--d2) var(--e-out), box-shadow var(--d2) var(--e-out);
+}
+.ui-ti:focus-within{ background:var(--surface); box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-ti__in{
+  flex:1; min-width:80px; height:24px; border:0; outline:none;
+  background:transparent; color:var(--text); font-size:13.5px;
+}
+.ui-ti__in::placeholder{ color:var(--text-3); }
+
+/* 4.19 颜色选择器 */
+.ui-cp{ position:relative; display:inline-block; }
+.ui-cp__tg{
+  display:inline-flex; align-items:center; gap:9px;
+  height:38px; padding:0 12px; border:0; cursor:pointer;
+  border-radius:var(--r); background:var(--surface-2); color:var(--text-2);
+  font-size:13px;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-cp__tg:hover{ background:var(--surface-3); }
+.ui-cp__dot{ width:16px; height:16px; border-radius:5px; background:var(--c); flex:none; }
+.ui-cp__pop{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:70;
+  padding:10px; width:212px;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top left; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-cp.is-open .ui-cp__pop{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.ui-cp__grid{ display:grid; grid-template-columns:repeat(6,1fr); gap:7px; }
+
+/* 4.20 验证码输入 */
+.ui-otp{ display:flex; gap:8px; }
+.ui-otp__b{
+  width:44px; height:52px; text-align:center;
+  border:0; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text);
+  font-size:19px; font-weight:600; outline:none;
+  font-variant-numeric:tabular-nums;
+  transition:background-color var(--d2) var(--e-out), box-shadow var(--d2) var(--e-out);
+}
+.ui-otp__b:focus{ background:var(--surface); box-shadow:0 0 0 3px var(--primary-ring); }
+.ui-otp__b.is-filled{ background:var(--primary-bg); color:var(--primary-a); }
+
+/* =========================================================================
+   5. 数据展示（18）
+   ========================================================================= */
+
+.ui-tbl-wrap{ overflow:auto; border-radius:var(--r); }
+.ui-tbl{ width:100%; border-collapse:separate; border-spacing:0; font-size:13.5px; }
+.ui-tbl th{
+  text-align:left; font-size:12px; font-weight:600; color:var(--text-3);
+  padding:11px 14px; background:var(--surface-2); white-space:nowrap;
+}
+.ui-tbl th:first-child{ border-radius:var(--r) 0 0 var(--r); }
+.ui-tbl th:last-child{ border-radius:0 var(--r) var(--r) 0; }
+.ui-tbl td{ padding:12px 14px; color:var(--text-2); }
+.ui-tbl tbody tr:nth-child(even){ background:var(--surface-2); }
+.ui-tbl tbody tr{ transition:background-color var(--d1) var(--e-out); }
+.ui-tbl tbody tr:hover{ background:var(--primary-bg); }
+
+.ui-tree{ font-size:13.5px; user-select:none; }
+.ui-tree__r{
+  display:flex; align-items:center; gap:7px;
+  padding:7px 9px; border-radius:var(--r); cursor:pointer;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-tree__r:hover{ background:var(--surface-2); }
+.ui-tree__r.is-on{ background:var(--primary-bg); color:var(--primary-a); font-weight:500; }
+.ui-tree__c{ width:14px; height:14px; flex:none; color:var(--text-3);
+  transition:transform var(--d2) var(--e-out); }
+.ui-tree__n.is-open > .ui-tree__r .ui-tree__c{ transform:rotate(90deg); }
+.ui-tree__c--leaf{ visibility:hidden; }
+.ui-tree__kids{ margin-left:19px; display:grid; grid-template-rows:0fr;
+  transition:grid-template-rows var(--d3) var(--e-out); }
+.ui-tree__n.is-open > .ui-tree__kids{ grid-template-rows:1fr; }
+.ui-tree__kids > div{ overflow:hidden; }
+
+.ui-list{ display:flex; flex-direction:column; gap:4px; margin:0; padding:0; list-style:none; }
+.ui-list__i{
+  display:flex; align-items:center; gap:12px;
+  padding:12px 14px; border-radius:var(--r);
+  background:var(--surface-2);
+  transition:background-color var(--d1) var(--e-out), transform var(--d1) var(--e-out);
+}
+.ui-list__i:hover{ background:var(--surface-3); transform:translateX(3px); }
+.ui-list__m{ margin-left:auto; font-size:12px; color:var(--text-3); }
+
+/* 卡片：已移除悬浮阴影与位移 */
+.ui-card{
+  background:var(--surface); border-radius:var(--r);
+}
+.ui-card__h{ padding:15px 16px 0; font-size:14px; font-weight:600;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.ui-card__b{ padding:12px 16px 16px; }
+.ui-card__f{ padding:0 16px 16px; display:flex; gap:8px; align-items:center; }
+.ui-card--fill{ background:var(--surface-2); }
+
+.ui-desc{ display:grid; grid-template-columns:auto 1fr; gap:11px 22px; font-size:13.5px; }
+.ui-desc__k{ color:var(--text-3); white-space:nowrap; }
+.ui-desc__v{ color:var(--text); }
+
+.ui-stat{ display:flex; flex-direction:column; gap:5px; }
+.ui-stat__k{ font-size:12.5px; color:var(--text-3); }
+.ui-stat__v{ font-size:28px; font-weight:600; line-height:1.15; letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums; }
+.ui-stat__s{ font-size:14px; font-weight:400; color:var(--text-2); margin-left:4px; }
+.ui-stat__t{ font-size:12.5px; display:inline-flex; align-items:center; gap:3px; }
+.ui-stat__t--up{ color:var(--ok); }
+.ui-stat__t--dn{ color:var(--err); }
+
+.ui-spark{ display:flex; align-items:flex-end; gap:4px; height:52px; }
+.ui-spark__b{
+  flex:1; border-radius:4px; background:var(--primary);
+  min-height:4px; transform-origin:bottom;
+  animation:spark-in var(--d3) var(--e-back) both;
+}
+.ui-spark__b--soft{ background:var(--primary-bg); }
+@keyframes spark-in{ from{ transform:scaleY(.1); opacity:0; } to{ transform:scaleY(1); opacity:1; } }
+
+.ui-prog{ width:100%; height:8px; border-radius:var(--r); background:var(--surface-3); overflow:hidden; }
+.ui-prog__b{
+  height:100%; border-radius:var(--r); background:var(--primary);
+  transition:width var(--d3) var(--e-out), background-color var(--d2) var(--e-out);
+}
+.ui-prog__b--ok{ background:var(--ok); }
+.ui-prog__b--warn{ background:var(--warn); }
+.ui-prog__b--err{ background:var(--err); }
+.ui-prog--lg{ height:12px; }
+.ui-prog-row{ display:flex; align-items:center; gap:12px; }
+.ui-prog-row .ui-prog{ flex:1; }
+
+.ui-circle{ display:inline-flex; position:relative; width:76px; height:76px; }
+.ui-circle svg{ transform:rotate(-90deg); }
+.ui-circle__t{ stroke:var(--surface-3); }
+.ui-circle__b{ stroke:var(--primary); stroke-linecap:round;
+  transition:stroke-dashoffset var(--d3) var(--e-out); }
+.ui-circle__x{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+
+.ui-gauge{ position:relative; width:140px; }
+.ui-gauge__x{ position:absolute; left:0; right:0; bottom:6px; text-align:center; }
+.ui-gauge__n{ font-size:22px; font-weight:600; letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums; }
+.ui-gauge__u{ font-size:11.5px; color:var(--text-3); }
+
+.ui-hm{ display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,1fr); gap:3px; }
+.ui-hm__c{ width:12px; height:12px; border-radius:3px; background:var(--surface-2); }
+.ui-hm__c[data-l="1"]{ background:var(--primary); opacity:.22; }
+.ui-hm__c[data-l="2"]{ background:var(--primary); opacity:.42; }
+.ui-hm__c[data-l="3"]{ background:var(--primary); opacity:.66; }
+.ui-hm__c[data-l="4"]{ background:var(--primary); opacity:1; }
+
+.ui-steps{ display:flex; }
+.ui-steps__i{ flex:1; display:flex; flex-direction:column; gap:9px; }
+.ui-steps__bar{ display:flex; align-items:center; gap:10px; }
+.ui-steps__n{
+  width:28px; height:28px; flex:none; border-radius:var(--r);
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--surface-2); color:var(--text-3);
+  font-size:12.5px; font-weight:600;
+  transition:background-color var(--d2) var(--e-out), color var(--d2) var(--e-out),
+             transform var(--d2) var(--e-back);
+}
+.ui-steps__l{ flex:1; height:4px; border-radius:var(--r); background:var(--surface-2); }
+.ui-steps__i:last-child .ui-steps__l{ display:none; }
+.ui-steps__t{ font-size:13px; color:var(--text-3); }
+.ui-steps__i.is-done .ui-steps__n{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-steps__i.is-done .ui-steps__l{ background:var(--primary-bg); }
+.ui-steps__i.is-on .ui-steps__n{ background:var(--primary); color:var(--on-primary); transform:scale(1.06); }
+.ui-steps__i.is-on .ui-steps__t{ color:var(--text); font-weight:600; }
+
+.ui-tl{ position:relative; padding-left:22px; display:flex; flex-direction:column; gap:18px; }
+.ui-tl::before{ content:""; position:absolute; left:5px; top:8px; bottom:8px; width:3px;
+  border-radius:var(--r); background:var(--surface-2); }
+.ui-tl__i{ position:relative; }
+.ui-tl__d{ position:absolute; left:-22px; top:4px;
+  width:13px; height:13px; border-radius:50%;
+  background:var(--surface-3); box-shadow:0 0 0 3px var(--surface);
+  transition:background-color var(--d2) var(--e-out); }
+.ui-tl__i.is-on .ui-tl__d{ background:var(--primary); }
+.ui-tl__t{ font-size:12px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.ui-tl__h{ font-size:13.5px; font-weight:600; }
+
+.ui-cal{ background:var(--surface-2); border-radius:var(--r); padding:14px; }
+.ui-cal .cal__d:hover{ background:var(--surface); }
+.ui-cal .cal__d.is-marked{ background:var(--primary-bg); color:var(--primary-a); }
+
+.ui-tabs{ display:flex; flex-direction:column; gap:14px; }
+.ui-tabs__nav{ display:flex; gap:3px; padding:4px; align-self:flex-start;
+  background:var(--surface-2); border-radius:var(--r); flex-wrap:wrap; }
+.ui-tabs__i{
+  height:31px; padding:0 15px; border:0; cursor:pointer;
+  border-radius:var(--r); background:transparent; color:var(--text-2);
+  font-size:13.5px; font-weight:500;
+  transition:background-color var(--d2) var(--e-out), color var(--d2) var(--e-out);
+}
+.ui-tabs__i:hover{ color:var(--text); }
+.ui-tabs__i.is-on{ background:var(--surface); color:var(--primary-a); }
+.ui-tabs__p{ display:none; animation:fade-up var(--d3) var(--e-out); }
+.ui-tabs__p.is-on{ display:block; }
+@keyframes fade-up{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+.ui-coll{ display:flex; flex-direction:column; gap:6px; }
+.ui-coll__i{ border-radius:var(--r); background:var(--surface-2); overflow:hidden; }
+.ui-coll__h{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; padding:13px 16px; border:0; cursor:pointer;
+  background:transparent; color:var(--text);
+  font-size:13.5px; font-weight:500; text-align:left;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-coll__h:hover{ background:var(--surface-3); }
+.ui-coll__c{ color:var(--text-3); flex:none; transition:transform var(--d3) var(--e-out); }
+.ui-coll__i.is-open .ui-coll__c{ transform:rotate(180deg); }
+.ui-coll__b{ display:grid; grid-template-rows:0fr; transition:grid-template-rows var(--d3) var(--e-out); }
+.ui-coll__i.is-open .ui-coll__b{ grid-template-rows:1fr; }
+.ui-coll__b > div{ overflow:hidden; }
+.ui-coll__x{ padding:0 16px 16px; color:var(--text-2); font-size:13.5px; }
+
+.ui-car{ position:relative; overflow:hidden; border-radius:var(--r); background:var(--surface-2); }
+.ui-car__track{ display:flex; transition:transform var(--d3) var(--e-io); will-change:transform; }
+.ui-car__s{
+  flex:0 0 100%; min-height:180px;
+  display:flex; align-items:center; justify-content:center;
+  color:var(--on-primary); font-size:18px; font-weight:600;
+  background:var(--primary);
+}
+.ui-car__s:nth-child(2){ background:var(--primary-h); }
+.ui-car__s:nth-child(3){ background:var(--primary-a); }
+.ui-car__dots{ position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+.ui-car__dot{
+  width:9px; height:9px; padding:0; border:0; cursor:pointer; border-radius:var(--r);
+  background:rgba(255,255,255,.5);
+  transition:background-color var(--d2) var(--e-out), transform var(--d2) var(--e-back);
+}
+.ui-car__dot.is-on{ background:#fff; transform:scale(1.3); }
+.ui-car__nav{
+  position:absolute; top:50%; transform:translateY(-50%);
+  width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:var(--r); cursor:pointer;
+  background:rgba(255,255,255,.9); color:var(--primary-a);
+  transition:background-color var(--d2) var(--e-out), transform var(--d1) var(--e-out);
+}
+.ui-car__nav:hover{ background:#fff; }
+.ui-car__nav:active{ transform:translateY(-50%) scale(.9); }
+.ui-car__nav--p{ left:12px; }
+.ui-car__nav--n{ right:12px; }
+
+.ui-metric{
+  display:flex; flex-direction:column; gap:8px;
+  padding:16px; border-radius:var(--r); background:var(--surface-2);
+}
+
+/* =========================================================================
+   6. 反馈（14）
+   ========================================================================= */
+
+.ui-mask{
+  position:fixed; inset:0; z-index:200;
+  display:flex; align-items:center; justify-content:center; padding:24px;
+  background:var(--overlay);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  opacity:0; pointer-events:none;
+  transition:opacity var(--d3) var(--e-out);
+}
+.ui-mask.is-open{ opacity:1; pointer-events:auto; }
+.ui-mask--drawer{ justify-content:flex-end; align-items:stretch; padding:0; }
+
+.ui-dlg{
+  width:min(440px,100%); background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-3);
+  transform:translateY(16px) scale(.96); opacity:0;
+  transition:transform var(--d3) var(--e-back), opacity var(--d3) var(--e-out);
+}
+.ui-mask.is-open .ui-dlg{ transform:none; opacity:1; }
+.ui-dlg__h{ padding:20px 20px 0; display:flex; align-items:flex-start;
+  justify-content:space-between; gap:12px; }
+.ui-dlg__t{ font-size:15px; font-weight:600; }
+.ui-dlg__b{ padding:10px 20px 0; color:var(--text-2); font-size:13.5px; }
+.ui-dlg__f{ padding:20px; display:flex; justify-content:flex-end; gap:8px; }
+
+.ui-drawer{
+  width:min(380px,92vw); height:100%;
+  display:flex; flex-direction:column;
+  background:var(--surface); box-shadow:var(--sh-3);
+  transform:translateX(100%);
+  transition:transform var(--d3) var(--e-io);
+}
+.ui-mask.is-open .ui-drawer{ transform:none; }
+.ui-drawer__h{ padding:20px 20px 14px; display:flex; align-items:center; justify-content:space-between; }
+.ui-drawer__b{ padding:0 20px 20px; overflow:auto; flex:1; color:var(--text-2); }
+.ui-drawer__f{ padding:16px 20px; display:flex; gap:8px; justify-content:flex-end; }
+
+.ui-msg-layer{
+  position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:400;
+  display:flex; flex-direction:column; gap:8px; pointer-events:none;
+}
+.ui-msg{
+  display:flex; align-items:center; gap:9px;
+  padding:10px 16px; border-radius:var(--r);
+  background:var(--surface); color:var(--text); font-size:13.5px;
+  box-shadow:var(--sh-2);
+  animation:msg-in var(--d3) var(--e-back);
+}
+.ui-msg.is-out{ animation:msg-out var(--d2) var(--e-out) forwards; }
+@keyframes msg-in{ from{ opacity:0; transform:translateY(-16px) scale(.95); } to{ opacity:1; transform:none; } }
+@keyframes msg-out{ to{ opacity:0; transform:translateY(-12px) scale(.95); } }
+.ui-msg__i{ flex:none; }
+.ui-msg--ok .ui-msg__i{ color:var(--ok); }
+.ui-msg--warn .ui-msg__i{ color:var(--warn); }
+.ui-msg--err .ui-msg__i{ color:var(--err); }
+.ui-msg--info .ui-msg__i{ color:var(--info); }
+
+.ui-ntf-layer{
+  position:fixed; top:18px; right:18px; z-index:400;
+  display:flex; flex-direction:column; gap:10px; width:min(330px,90vw);
+}
+.ui-ntf{
+  position:relative; overflow:hidden;
+  padding:15px 17px; border-radius:var(--r);
+  background:var(--surface); box-shadow:var(--sh-2);
+  animation:ntf-in var(--d3) var(--e-back);
+}
+.ui-ntf::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--primary);
+}
+.ui-ntf--ok::before{ background:var(--ok); }
+.ui-ntf--warn::before{ background:var(--warn); }
+.ui-ntf--err::before{ background:var(--err); }
+.ui-ntf.is-out{ animation:ntf-out var(--d2) var(--e-out) forwards; }
+@keyframes ntf-in{ from{ opacity:0; transform:translateX(28px); } to{ opacity:1; transform:none; } }
+@keyframes ntf-out{ to{ opacity:0; transform:translateX(28px); } }
+.ui-ntf__t{ font-size:13.5px; font-weight:600; margin-bottom:4px; }
+.ui-ntf__d{ font-size:12.5px; color:var(--text-2); }
+
+.ui-spin{
+  display:inline-block; width:16px; height:16px; flex:none;
+  border:2px solid currentColor; border-top-color:transparent;
+  border-radius:50%; animation:spin .68s linear infinite;
+}
+.ui-spin--lg{ width:28px; height:28px; border-width:3px; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.ui-loading{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px;
+  padding:38px; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-2); font-size:13px;
+}
+
+.ui-sk{ display:block; border-radius:var(--r); background:var(--surface-2); animation:sk 1.5s var(--e-io) infinite; }
+@keyframes sk{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+.ui-sk--t{ height:13px; margin-bottom:10px; }
+.ui-sk--h{ height:19px; width:46%; margin-bottom:14px; }
+.ui-sk--av{ width:42px; height:42px; border-radius:50%; }
+.ui-sk--blk{ height:112px; }
+
+.ui-tip{
+  position:relative; display:inline-flex;
+  border-bottom:1.5px dashed var(--surface-4);
+  cursor:help; padding-bottom:1px;
+}
+.ui-tip__bb{
+  position:absolute; bottom:calc(100% + 10px); left:50%;
+  transform:translate(-50%,4px);
+  padding:7px 11px; white-space:nowrap;
+  background:var(--text); color:var(--bg);
+  font-size:12.5px; border-radius:var(--r);
+  box-shadow:var(--sh-1);
+  opacity:0; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-tip:hover .ui-tip__bb,
+.ui-tip:focus-visible .ui-tip__bb{ opacity:1; transform:translate(-50%,0); }
+
+.ui-popover .ui-pop__panel{ width:260px; padding:0; }
+
+.ui-empty{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:11px; padding:42px 20px; text-align:center; color:var(--text-3);
+}
+.ui-empty__art{
+  width:70px; height:70px; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-3);
+  display:flex; align-items:center; justify-content:center;
+}
+.ui-empty__t{ font-size:13.5px; color:var(--text-2); font-weight:500; }
+.ui-empty__d{ font-size:12.5px; }
+
+.ui-result{
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  padding:40px 24px; text-align:center;
+}
+.ui-result__ic{
+  width:64px; height:64px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--ok-bg); color:var(--ok);
+}
+.ui-result--warn .ui-result__ic{ background:var(--warn-bg); color:var(--warn); }
+.ui-result--err .ui-result__ic{ background:var(--err-bg); color:var(--err); }
+.ui-result__t{ font-size:17px; font-weight:600; }
+.ui-result__d{ font-size:13px; color:var(--text-2); max-width:340px; }
+
+.ui-banner{
+  display:flex; align-items:flex-start; gap:12px;
+  padding:14px 16px; border-radius:var(--r);
+  background:var(--primary-bg); color:var(--primary-a);
+}
+.ui-banner--ok{ background:var(--ok-bg); color:var(--ok); }
+.ui-banner--warn{ background:var(--warn-bg); color:var(--warn); }
+.ui-banner--err{ background:var(--err-bg); color:var(--err); }
+.ui-banner__t{ font-size:13.5px; font-weight:600; }
+.ui-banner__d{ font-size:12.5px; opacity:.85; }
+
+.ui-pcf__pop{
+  position:absolute; top:calc(100% + 8px); left:0; z-index:70;
+  width:236px; padding:14px;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-2);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  opacity:0; transform:translateY(-6px) scale(.97);
+  transform-origin:top left; pointer-events:none;
+  transition:opacity var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-pcf.is-open .ui-pcf__pop{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+.ui-pcf__t{ font-size:13.5px; font-weight:600; margin-bottom:4px; }
+.ui-pcf__d{ font-size:12.5px; color:var(--text-2); margin-bottom:12px; }
+.ui-pcf__f{ display:flex; justify-content:flex-end; gap:8px; }
+
+.ui-topbar{
+  position:fixed; top:0; left:0; right:0; height:3px; z-index:500;
+  background:transparent; pointer-events:none; opacity:0;
+  transition:opacity var(--d2) var(--e-out);
+}
+.ui-topbar.is-show{ opacity:1; }
+.ui-topbar__b{
+  height:100%; width:0; border-radius:var(--r);
+  background:var(--primary);
+  transition:width var(--d3) var(--e-out);
+}
+
+/* =========================================================================
+   7. 导航（10）
+   ========================================================================= */
+
+.ui-crumb{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; font-size:13px; color:var(--text-3); }
+.ui-crumb a{
+  color:var(--text-2); text-decoration:none; padding:3px 6px; border-radius:var(--r);
+  transition:background-color var(--d1) var(--e-out), color var(--d1) var(--e-out);
+}
+.ui-crumb a:hover{ background:var(--surface-2); color:var(--text); }
+.ui-crumb__s{ color:var(--text-3); display:inline-flex; }
+.ui-crumb__c{ color:var(--text); font-weight:500; padding:3px 6px; }
+
+.ui-page{ display:flex; align-items:center; gap:4px; }
+.ui-page__i{
+  min-width:34px; height:34px; padding:0 8px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:var(--r); cursor:pointer;
+  background:var(--surface-2); color:var(--text-2); font-size:13px;
+  transition:background-color var(--d1) var(--e-out), color var(--d1) var(--e-out),
+             transform var(--d1) var(--e-out);
+}
+.ui-page__i:hover{ background:var(--surface-3); color:var(--text); }
+.ui-page__i:active{ transform:scale(.95); }
+.ui-page__i.is-on{ background:var(--primary); color:var(--on-primary); font-weight:600; }
+.ui-page__i[disabled]{ opacity:.4; cursor:not-allowed; }
+.ui-page__e{ padding:0 4px; color:var(--text-3); }
+
+.ui-menu{ display:flex; flex-direction:column; gap:2px; font-size:13.5px; }
+.ui-menu__g{ padding:14px 10px 6px; font-size:11px; font-weight:600;
+  letter-spacing:.08em; color:var(--text-3); text-transform:uppercase; }
+.ui-menu__i{
+  display:flex; align-items:center; gap:10px; width:100%;
+  padding:9px 11px; border:0; border-radius:var(--r);
+  background:transparent; color:var(--text-2);
+  font-size:13.5px; text-align:left; cursor:pointer; text-decoration:none;
+  transition:background-color var(--d1) var(--e-out), color var(--d1) var(--e-out),
+             transform var(--d1) var(--e-out);
+}
+.ui-menu__i:hover{ background:var(--surface-2); color:var(--text); transform:translateX(2px); }
+.ui-menu__i.is-on{ background:var(--primary-bg); color:var(--primary-a); font-weight:600; }
+
+.ui-sider{
+  display:flex; flex-direction:column; gap:3px;
+  padding:12px; border-radius:var(--r); background:var(--surface);
+}
+.ui-sider__logo{ display:flex; align-items:center; gap:10px;
+  padding:6px 8px 14px; font-weight:600; font-size:14px; }
+
+.ui-anchor{ position:relative; display:flex; flex-direction:column; gap:2px;
+  padding-left:13px; font-size:13px; }
+.ui-anchor::before{ content:""; position:absolute; left:0; top:5px; bottom:5px;
+  width:3px; border-radius:var(--r); background:var(--surface-2); }
+.ui-anchor__i{
+  padding:6px 9px; border-radius:var(--r); color:var(--text-3); text-decoration:none;
+  transition:color var(--d1) var(--e-out), background-color var(--d1) var(--e-out);
+}
+.ui-anchor__i:hover{ color:var(--text); background:var(--surface-2); }
+.ui-anchor__i.is-on{ color:var(--primary); font-weight:600; }
+
+.ui-top{
+  position:fixed; right:26px; bottom:26px; z-index:150;
+  width:44px; height:44px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; border-radius:var(--r); cursor:pointer;
+  background:var(--surface); color:var(--text-2);
+  box-shadow:var(--sh-2);
+  opacity:0; transform:translateY(14px) scale(.88); pointer-events:none;
+  transition:opacity var(--d3) var(--e-out), transform var(--d3) var(--e-back),
+             background-color var(--d1) var(--e-out), color var(--d1) var(--e-out);
+}
+.ui-top.is-show{ opacity:1; transform:none; pointer-events:auto; }
+.ui-top:hover{ background:var(--primary); color:var(--on-primary); }
+.ui-top:active{ transform:scale(.92); }
+
+.ui-dd .ui-pop__panel{ min-width:180px; }
+.ui-dd__div{ height:4px; border-radius:var(--r); background:var(--surface-2); margin:5px 6px; }
+
+.ui-tbar{ display:flex; gap:3px; padding:4px; border-radius:var(--r);
+  background:var(--surface-2); overflow:auto; }
+.ui-tbar__i{
+  flex:1; min-width:fit-content; height:33px; padding:0 16px;
+  border:0; border-radius:var(--r); cursor:pointer;
+  background:transparent; color:var(--text-2);
+  font-size:13px; font-weight:500; white-space:nowrap;
+  transition:background-color var(--d2) var(--e-out), color var(--d2) var(--e-out);
+}
+.ui-tbar__i:hover{ color:var(--text); }
+.ui-tbar__i.is-on{ background:var(--surface); color:var(--primary-a); }
+
+.ui-cmd{
+  width:min(560px,100%); max-height:min(460px,80vh);
+  display:flex; flex-direction:column; overflow:hidden;
+  background:var(--surface); border-radius:var(--r);
+  box-shadow:var(--sh-3);
+  transform:translateY(-14px) scale(.97); opacity:0;
+  transition:transform var(--d3) var(--e-back), opacity var(--d3) var(--e-out);
+}
+.ui-mask.is-open .ui-cmd{ transform:none; opacity:1; }
+.ui-cmd__search{
+  display:flex; align-items:center; gap:11px;
+  padding:16px 18px; background:var(--surface-2);
+}
+.ui-cmd__search input{
+  flex:1; border:0; outline:none; background:transparent;
+  font-size:15px; color:var(--text);
+}
+.ui-cmd__search input::placeholder{ color:var(--text-3); }
+.ui-cmd__list{ flex:1; overflow:auto; padding:8px; display:flex; flex-direction:column; gap:2px; }
+.ui-cmd__group{ padding:10px 10px 5px; font-size:11px; font-weight:600;
+  letter-spacing:.08em; color:var(--text-3); text-transform:uppercase; }
+.ui-cmd__item{
+  display:flex; align-items:center; gap:11px; width:100%;
+  padding:11px 12px; border:0; border-radius:var(--r); cursor:pointer;
+  background:transparent; color:var(--text); font-size:13.5px; text-align:left;
+  transition:background-color var(--d1) var(--e-out);
+}
+.ui-cmd__item:hover,
+.ui-cmd__item.is-cursor{ background:var(--primary-bg); color:var(--primary-a); }
+.ui-cmd__item.is-cursor .ui-cmd__hint{ opacity:1; }
+.ui-cmd__hint{ margin-left:auto; font-size:11px; color:var(--text-3); opacity:.6; }
+.ui-cmd__foot{
+  display:flex; gap:16px; padding:11px 18px;
+  background:var(--surface-2); font-size:11.5px; color:var(--text-3);
+}
+.ui-cmd__foot span{ display:inline-flex; align-items:center; gap:5px; }
+
+.ui-tools{
+  display:inline-flex; align-items:center; gap:3px; padding:4px;
+  border-radius:var(--r); background:var(--surface-2);
+}
+.ui-tools__sep{ width:4px; height:20px; border-radius:var(--r);
+  background:var(--surface-4); margin:0 4px; }
+
+/* =========================================================================
+   8. 布局与其他（8）
+   ========================================================================= */
+
+.ui-row{ display:flex; flex-wrap:wrap; gap:12px; }
+.ui-col{
+  flex:1 1 0; min-width:0; padding:15px 10px; border-radius:var(--r);
+  background:var(--primary-bg); color:var(--primary-a);
+  text-align:center; font-size:12.5px; font-weight:600;
+}
+.ui-col--3{ flex:0 0 calc(25% - 9px); }
+.ui-col--4{ flex:0 0 calc(33.333% - 8px); }
+.ui-col--6{ flex:0 0 calc(50% - 6px); }
+
+.ui-box{
+  width:100%; margin:0 auto; padding:18px; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-2); font-size:13px;
+}
+.ui-box--sm{ max-width:420px; }
+.ui-box--md{ max-width:640px; }
+
+.ui-split{
+  display:flex; height:180px; border-radius:var(--r); overflow:hidden;
+  background:var(--surface);
+}
+.ui-split__p{ padding:15px; overflow:auto; font-size:13px; color:var(--text-2); flex:0 0 50%; }
+.ui-split__bar{
+  flex:none; width:10px; cursor:col-resize;
+  background:var(--surface-2); display:flex; align-items:center; justify-content:center;
+  transition:background-color var(--d2) var(--e-out); touch-action:none;
+}
+.ui-split__bar:hover,.ui-split__bar.is-drag{ background:var(--primary-bg); }
+.ui-split__g{ width:3px; height:28px; border-radius:var(--r); background:var(--surface-4); }
+
+.ui-sticky{ position:sticky; top:76px; z-index:10; padding:11px 15px;
+  border-radius:var(--r); background:var(--surface-2); font-size:13px; color:var(--text-2); }
+.ui-sticky-scroll{ height:160px; overflow:auto; border-radius:var(--r); background:var(--surface); }
+
+.ui-fab{
+  display:inline-flex; align-items:center; gap:9px;
+  height:46px; padding:0 20px; border:0; border-radius:var(--r); cursor:pointer;
+  background:var(--primary); color:var(--on-primary);
+  font-size:14px; font-weight:600;
+  box-shadow:var(--sh-2);
+  transition:transform var(--d2) var(--e-back), background-color var(--d2) var(--e-out),
+             box-shadow var(--d2) var(--e-out);
+}
+.ui-fab:hover{ background:var(--primary-h); box-shadow:var(--sh-3); }
+.ui-fab:active{ transform:scale(.95); }
+
+.ui-img__thumb{
+  width:100%; height:136px; border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-3); cursor:zoom-in;
+  display:flex; align-items:center; justify-content:center;
+  transition:background-color var(--d2) var(--e-out), transform var(--d2) var(--e-out);
+}
+.ui-img__thumb:hover{ background:var(--surface-3); transform:scale(1.015); }
+.ui-img__stage{
+  max-width:min(760px,92vw); padding:14px;
+  background:var(--surface); border-radius:var(--r); box-shadow:var(--sh-3);
+  transform:scale(.95); opacity:0;
+  transition:transform var(--d3) var(--e-back), opacity var(--d3) var(--e-out);
+}
+.ui-mask.is-open .ui-img__stage{ transform:none; opacity:1; }
+.ui-img__art{
+  width:min(700px,86vw); height:min(400px,58vh); border-radius:var(--r);
+  background:var(--surface-2); color:var(--text-3); font-size:14px;
+  display:flex; align-items:center; justify-content:center;
+}
+
+.ui-masonry{ column-count:3; column-gap:12px; }
+.ui-masonry > *{ break-inside:avoid; margin-bottom:12px; }
+@media (max-width:900px){ .ui-masonry{ column-count:2; } }
+
+.ui-section{ display:flex; align-items:center; gap:11px; }
+.ui-section__bar{ width:4px; height:16px; border-radius:var(--r); background:var(--primary); flex:none; }
+.ui-section__t{ font-size:14px; font-weight:600; }
+
+@media (max-width:980px){
+  .wrap{ grid-template-columns:1fr; }
+  .side{ position:static; max-height:none; }
+  .dg{ grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="ui-topbar" data-topbar><div class="ui-topbar__b" data-topbar-bar></div></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="brand__mark" aria-hidden="true"></span>
+    <span class="brand__name">轻 UI</span>
+    <span class="brand__meta">纯色块 · 82 组件 · 三主题</span>
+  </div>
+  <div class="row" style="gap:8px">
+    <button class="ui-btn ui-btn--sm ui-btn--soft" type="button" data-open="cmd">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      命令面板
+      <span class="ui-kbd">⌘K</span>
+    </button>
+    <div class="ui-seg" role="group" aria-label="主题切换">
+      <button class="ui-seg__i" type="button" data-theme="theme-mono">黑白</button>
+      <button class="ui-seg__i" type="button" data-theme="theme-blue">蓝</button>
+      <button class="ui-seg__i" type="button" data-theme="theme-pink">粉</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside class="side" aria-label="组件分类导航">
+    <nav class="ui-menu" data-menu>
+      <a class="ui-menu__i is-on" href="#s-basic">基础 · 12</a>
+      <a class="ui-menu__i" href="#s-form">表单 · 20</a>
+      <a class="ui-menu__i" href="#s-data">数据展示 · 18</a>
+      <a class="ui-menu__i" href="#s-fb">反馈 · 14</a>
+      <a class="ui-menu__i" href="#s-nav">导航 · 10</a>
+      <a class="ui-menu__i" href="#s-layout">布局 · 8</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+
+  <!-- ===================== 基础 · 12 ===================== -->
+  <section class="sec" id="s-basic">
+    <div class="sec__head"><h2 class="sec__title">基础</h2><span class="sec__count">12</span></div>
+    <div class="dg">
+
+      <div class="demo">
+        <div class="demo__head"><span>01 按钮 Button</span></div>
+        <div class="demo__body row">
+          <button class="ui-btn ui-btn--primary" type="button">主要</button>
+          <button class="ui-btn" type="button">次要</button>
+          <button class="ui-btn ui-btn--soft" type="button">柔和</button>
+          <button class="ui-btn ui-btn--ghost" type="button">幽灵</button>
+          <button class="ui-btn ui-btn--danger" type="button">危险</button>
+          <button class="ui-btn" type="button" disabled>禁用</button>
+          <button class="ui-btn ui-btn--primary ui-btn--loading" type="button">
+            <span class="ui-spin"></span>加载中
+          </button>
+          <button class="ui-btn ui-btn--sm" type="button">小号</button>
+          <button class="ui-btn ui-btn--lg ui-btn--primary" type="button">大号</button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>02 图标按钮 IconButton</span></div>
+        <div class="demo__body row">
+          <button class="ui-ibtn" type="button" aria-label="搜索">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button class="ui-ibtn ui-ibtn--primary" type="button" aria-label="新增">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="ui-ibtn ui-ibtn--ghost" type="button" aria-label="更多">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          </button>
+          <button class="ui-ibtn ui-ibtn--sm" type="button" aria-label="关闭">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <button class="ui-ibtn ui-ibtn--lg" type="button" aria-label="设置">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>03 链接 Link</span></div>
+        <div class="demo__body row">
+          <a class="ui-link" href="#s-basic">默认链接</a>
+          <a class="ui-link ui-link--muted" href="#s-basic">弱化链接</a>
+          <a class="ui-link" href="#s-basic" style="opacity:.42;pointer-events:none">禁用链接</a>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>04 标题 Heading</span></div>
+        <div class="demo__body col">
+          <h1 class="ui-h1">一级标题</h1>
+          <h2 class="ui-h2">二级标题</h2>
+          <h3 class="ui-h3">三级标题</h3>
+          <h4 class="ui-h4">四级标题</h4>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>05 正文文本 Text</span></div>
+        <div class="demo__body col">
+          <p class="ui-p">常规正文，行高 1.6，适合段落阅读。</p>
+          <p class="ui-p ui-p--sm ui-p--2">次要小号文本，用于说明与注释。</p>
+          <p class="ui-p ui-p--lg ui-p--b">强调文本 16px / 600</p>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>06 分割线 Divider</span></div>
+        <div class="demo__body">
+          <p class="ui-p ui-p--2">上方内容</p>
+          <hr class="ui-hr" />
+          <p class="ui-p ui-p--2">下方内容</p>
+          <hr class="ui-hr ui-hr--thick" />
+          <div class="ui-hr ui-hr--text"><span>居中文字</span></div>
+          <div class="row">
+            <span class="ui-p ui-p--2">左</span>
+            <span class="ui-hr ui-hr--vert"></span>
+            <span class="ui-p ui-p--2">右</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>07 标签 Tag</span></div>
+        <div class="demo__body row">
+          <span class="ui-tag">默认</span>
+          <span class="ui-tag ui-tag--primary">主色</span>
+          <span class="ui-tag ui-tag--ok">成功</span>
+          <span class="ui-tag ui-tag--warn">警告</span>
+          <span class="ui-tag ui-tag--err">危险</span>
+          <span class="ui-tag ui-tag--solid">实心</span>
+          <span class="ui-tag ui-tag--primary">可关闭
+            <button class="ui-tag__x" type="button" aria-label="移除">
+              <svg class="ic" style="width:10px;height:10px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>08 徽标 Badge</span></div>
+        <div class="demo__body row">
+          <span class="ui-badge">
+            <button class="ui-ibtn" type="button" aria-label="消息">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>
+            </button>
+            <span class="ui-badge__n">3</span>
+          </span>
+          <span class="ui-badge">
+            <button class="ui-ibtn" type="button" aria-label="通知">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0v4l2 3H4l2-3z"/><path d="M10 20h4"/></svg>
+            </button>
+            <span class="ui-badge__n ui-badge__n--ok">新</span>
+          </span>
+          <span class="ui-badge">
+            <span class="ui-av">UI</span>
+            <span class="ui-badge__n ui-badge__n--quiet">99+</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>09 头像 Avatar</span></div>
+        <div class="demo__body row">
+          <span class="ui-av ui-av--sm">A</span>
+          <span class="ui-av">BC</span>
+          <span class="ui-av ui-av--primary">D</span>
+          <span class="ui-av ui-av--soft">E</span>
+          <span class="ui-av ui-av--lg ui-av--sq">FG</span>
+          <span class="ui-av-group">
+            <span class="ui-av ui-av--sm ui-av--primary">1</span>
+            <span class="ui-av ui-av--sm">2</span>
+            <span class="ui-av ui-av--sm">3</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>10 代码 Code</span></div>
+        <div class="demo__body col">
+          <p class="ui-p ui-p--2">行内代码 <code class="ui-code">--r: 8px</code></p>
+          <pre class="ui-pre">.ui-btn {
+  border-radius: 8px;
+  background: var(--primary);
+}</pre>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>11 键帽 Kbd</span></div>
+        <div class="demo__body row">
+          <span class="ui-kbd">⌘</span>
+          <span class="ui-kbd">K</span>
+          <span class="ui-kbd">Esc</span>
+          <span class="ui-kbd">Enter</span>
+          <span class="ui-kbd">Shift</span>
+          <span class="ui-p ui-p--sm ui-p--3">按 <span class="ui-kbd">⌘</span> <span class="ui-kbd">K</span> 唤起命令面板</span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>12 色板 ColorSwatch</span></div>
+        <div class="demo__body">
+          <div class="ui-swatch-row" data-swatch>
+            <button class="ui-swatch" type="button" style="--c:#c0343c" data-c="#c0343c" aria-label="红"></button>
+            <button class="ui-swatch" type="button" style="--c:#94670a" data-c="#94670a" aria-label="橙"></button>
+            <button class="ui-swatch" type="button" style="--c:#1a8a52" data-c="#1a8a52" aria-label="绿"></button>
+            <button class="ui-swatch" type="button" style="--c:#0a63c9" data-c="#0a63c9" aria-label="蓝"></button>
+            <button class="ui-swatch" type="button" style="--c:#7a3fb8" data-c="#7a3fb8" aria-label="紫"></button>
+            <button class="ui-swatch" type="button" style="--c:#c0436d" data-c="#c0436d" aria-label="粉"></button>
+            <button class="ui-swatch" type="button" style="--c:#17181b" data-c="#17181b" aria-label="黑"></button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== 表单 · 20 ===================== -->
+  <section class="sec" id="s-form">
+    <div class="sec__head"><h2 class="sec__title">表单</h2><span class="sec__count">20</span></div>
+    <div class="dg">
+
+      <div class="demo">
+        <div class="demo__head"><span>13 输入框 Input</span></div>
+        <div class="demo__body col">
+          <input class="ui-in" type="text" placeholder="请输入内容" aria-label="输入框" />
+          <input class="ui-in" type="text" value="已填写内容" aria-label="已填写" />
+          <input class="ui-in is-err" type="text" value="校验失败" aria-label="错误状态" />
+          <input class="ui-in" type="text" placeholder="禁用状态" aria-label="禁用" disabled />
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>14 密码框 Password</span></div>
+        <div class="demo__body col">
+          <div class="ui-ing" data-pw>
+            <input class="ui-in" type="password" value="12345678" aria-label="密码" />
+            <button class="ui-ing__btn" type="button" data-pw-toggle aria-label="显示密码">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
+            </button>
+          </div>
+          <div class="ui-ing">
+            <input class="ui-in" type="password" value="Abc123456" aria-label="带强度提示的密码" data-pw-strength />
+            <span class="ui-ing__add" data-pw-hint>强度：强</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>15 文本域 Textarea</span></div>
+        <div class="demo__body">
+          <textarea class="ui-ta" rows="4" placeholder="请输入多行文本…" aria-label="文本域"></textarea>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>16 数字输入框 Number</span></div>
+        <div class="demo__body row">
+          <div class="ui-num" data-num>
+            <button class="ui-num__b" type="button" data-step="-1" aria-label="减少">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <input class="ui-num__i" type="number" value="3" min="0" max="99" aria-label="数量" />
+            <button class="ui-num__b" type="button" data-step="1" aria-label="增加">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <span class="note">支持键盘上下键</span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>17 单选框 Radio</span></div>
+        <div class="demo__body col">
+          <label class="ui-radio"><input type="radio" name="r1" checked /><span class="ui-radio__b"></span><span>选项 A</span></label>
+          <label class="ui-radio"><input type="radio" name="r1" /><span class="ui-radio__b"></span><span>选项 B</span></label>
+          <label class="ui-radio"><input type="radio" name="r1" disabled /><span class="ui-radio__b"></span><span>禁用</span></label>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>18 复选框 Checkbox</span></div>
+        <div class="demo__body col">
+          <label class="ui-check"><input type="checkbox" checked /><span class="ui-check__b"></span><span>已选中</span></label>
+          <label class="ui-check"><input type="checkbox" /><span class="ui-check__b"></span><span>未选中</span></label>
+          <label class="ui-check"><input type="checkbox" data-ind /><span class="ui-check__b"></span><span>半选状态</span></label>
+          <label class="ui-check"><input type="checkbox" disabled /><span class="ui-check__b"></span><span>禁用</span></label>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>19 开关 Switch</span></div>
+        <div class="demo__body col">
+          <label class="ui-sw"><input type="checkbox" checked /><span class="ui-sw__t"><span class="ui-sw__k"></span></span><span>已开启</span></label>
+          <label class="ui-sw"><input type="checkbox" /><span class="ui-sw__t"><span class="ui-sw__k"></span></span><span>已关闭</span></label>
+          <label class="ui-sw"><input type="checkbox" disabled /><span class="ui-sw__t"><span class="ui-sw__k"></span></span><span>禁用</span></label>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>20 下拉选择 Select</span></div>
+        <div class="demo__body col">
+          <div class="ui-pop ui-select" data-select>
+            <button class="ui-in ui-select__tg" type="button" data-pop-trigger aria-haspopup="listbox">
+              <span data-select-val>请选择城市</span>
+              <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ui-pop__panel" role="listbox">
+              <button class="ui-opt is-on" type="button" role="option">北京</button>
+              <button class="ui-opt" type="button" role="option">上海</button>
+              <button class="ui-opt" type="button" role="option">广州</button>
+              <button class="ui-opt" type="button" role="option">深圳</button>
+            </div>
+          </div>
+          <span class="note">对勾以右侧垂直中心为锚点，旋转后整体居中</span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>21 滑块 Slider</span></div>
+        <div class="demo__body col">
+          <div class="ui-slider">
+            <input type="range" min="0" max="100" value="35" data-slider aria-label="音量" />
+            <span class="ui-slider__v" data-slider-v>35</span>
+          </div>
+          <div class="ui-slider">
+            <input type="range" min="0" max="100" value="72" data-slider aria-label="亮度" />
+            <span class="ui-slider__v" data-slider-v>72</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>22 评分 Rate</span></div>
+        <div class="demo__body row">
+          <div class="ui-rate" data-rate data-val="4" role="radiogroup" aria-label="评分"></div>
+          <span class="note" data-rate-text>4 分</span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>23 日期选择器 DatePicker</span></div>
+        <div class="demo__body">
+          <div class="ui-dp" data-dp>
+            <button class="ui-in ui-dp__tg" type="button" data-dp-trigger aria-haspopup="dialog">
+              <svg class="ic" style="color:var(--text-3)" viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+              <span data-dp-val>2025-01-01</span>
+            </button>
+            <div class="ui-dp__pop" role="dialog" aria-label="选择日期">
+              <div class="cal__h">
+                <span class="cal__t"></span>
+                <span class="cal__nav">
+                  <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-dp-prev aria-label="上个月">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+                  </button>
+                  <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-dp-next aria-label="下个月">
+                    <svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>
+                </span>
+              </div>
+              <div class="cal__w"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+              <div class="cal__g"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>24 时间选择器 TimePicker</span></div>
+        <div class="demo__body">
+          <div class="ui-tp">
+            <select class="ui-sel" aria-label="小时" data-tp-h>
+              <option>08</option><option>09</option><option selected>10</option>
+              <option>11</option><option>12</option><option>13</option>
+            </select>
+            <span class="ui-p ui-p--3">:</span>
+            <select class="ui-sel" aria-label="分钟" data-tp-m>
+              <option>00</option><option>15</option><option selected>30</option><option>45</option>
+            </select>
+            <span class="ui-p ui-p--2 ui-p--sm" data-tp-out>10:30</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>25 级联选择 Cascader</span></div>
+        <div class="demo__body">
+          <div class="ui-pop ui-cas" data-cas>
+            <button class="ui-in ui-select__tg" type="button" data-pop-trigger aria-haspopup="listbox">
+              <span data-cas-val>请选择 / 请选择 / 请选择</span>
+              <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ui-cas__pop">
+              <div class="ui-cas__col" data-cas-col="0">
+                <button class="ui-opt" type="button">浙江省</button>
+                <button class="ui-opt" type="button">江苏省</button>
+              </div>
+              <div class="ui-cas__col" data-cas-col="1"></div>
+              <div class="ui-cas__col" data-cas-col="2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>26 文件上传 Upload</span></div>
+        <div class="demo__body">
+          <div class="ui-up" data-up>
+            <label class="ui-up__drop">
+              <svg class="ic" style="width:24px;height:24px" viewBox="0 0 24 24">
+                <path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
+              </svg>
+              <span class="ui-p ui-p--sm">点击或拖拽文件到此处</span>
+              <input type="file" multiple hidden />
+            </label>
+            <div class="ui-up__list" data-up-list></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>27 搜索框 Search</span></div>
+        <div class="demo__body col">
+          <div class="ui-search">
+            <svg class="ic ui-search__i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="ui-in" type="search" placeholder="搜索组件…" aria-label="搜索" />
+          </div>
+          <div class="ui-search" style="position:relative">
+            <svg class="ic ui-search__i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="ui-in" type="search" placeholder="带操作按钮" aria-label="搜索带按钮" style="padding-right:78px" />
+            <button class="ui-btn ui-btn--primary ui-btn--sm" type="button"
+              style="position:absolute;right:5px;top:50%;transform:translateY(-50%)">搜索</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>28 自动完成 AutoComplete</span></div>
+        <div class="demo__body">
+          <div class="ui-ac" data-ac>
+            <input class="ui-in" type="text" placeholder="输入以搜索，如「按钮」"
+              aria-label="自动完成" autocomplete="off" />
+            <div class="ui-ac__pop" role="listbox">
+              <button class="ui-opt" type="button">按钮 Button</button>
+              <button class="ui-opt" type="button">图标按钮 IconButton</button>
+              <button class="ui-opt" type="button">开关 Switch</button>
+              <button class="ui-opt" type="button">下拉选择 Select</button>
+              <button class="ui-opt" type="button">日期选择器 DatePicker</button>
+              <div class="ui-ac__none" hidden>没有匹配结果</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>29 分段控制器 Segmented</span></div>
+        <div class="demo__body col">
+          <div class="ui-seg" data-seg role="tablist">
+            <button class="ui-seg__i is-on" type="button" role="tab">日</button>
+            <button class="ui-seg__i" type="button" role="tab">周</button>
+            <button class="ui-seg__i" type="button" role="tab">月</button>
+            <button class="ui-seg__i" type="button" role="tab">年</button>
+          </div>
+          <div class="ui-seg" data-seg role="tablist">
+            <button class="ui-seg__i" type="button" role="tab">全部</button>
+            <button class="ui-seg__i is-on" type="button" role="tab">进行中</button>
+            <button class="ui-seg__i" type="button" role="tab">已完成</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>30 标签输入 TagInput</span></div>
+        <div class="demo__body">
+          <div class="ui-ti" data-ti>
+            <span class="ui-tag ui-tag--primary">设计
+              <button class="ui-tag__x" type="button" data-ti-x aria-label="移除">
+                <svg class="ic" style="width:10px;height:10px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </span>
+            <span class="ui-tag ui-tag--primary">前端
+              <button class="ui-tag__x" type="button" data-ti-x aria-label="移除">
+                <svg class="ic" style="width:10px;height:10px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </span>
+            <input class="ui-ti__in" type="text" placeholder="输入后回车添加…" aria-label="添加标签" />
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>31 颜色选择器 ColorPicker</span></div>
+        <div class="demo__body">
+          <div class="ui-pop ui-cp" data-cp>
+            <button class="ui-cp__tg" type="button" data-pop-trigger aria-haspopup="dialog">
+              <span class="ui-cp__dot" data-cp-dot style="--c:#0a63c9"></span>
+              <span data-cp-val>#0a63c9</span>
+              <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ui-cp__pop">
+              <div class="ui-cp__grid" data-cp-grid>
+                <button class="ui-swatch" type="button" style="--c:#c0343c" data-c="#c0343c" aria-label="红"></button>
+                <button class="ui-swatch" type="button" style="--c:#e07a1f" data-c="#e07a1f" aria-label="橙"></button>
+                <button class="ui-swatch" type="button" style="--c:#94670a" data-c="#94670a" aria-label="黄"></button>
+                <button class="ui-swatch" type="button" style="--c:#1a8a52" data-c="#1a8a52" aria-label="绿"></button>
+                <button class="ui-swatch" type="button" style="--c:#0a63c9" data-c="#0a63c9" aria-label="蓝"></button>
+                <button class="ui-swatch" type="button" style="--c:#7a3fb8" data-c="#7a3fb8" aria-label="紫"></button>
+                <button class="ui-swatch" type="button" style="--c:#c0436d" data-c="#c0436d" aria-label="粉"></button>
+                <button class="ui-swatch" type="button" style="--c:#0d9488" data-c="#0d9488" aria-label="青"></button>
+                <button class="ui-swatch" type="button" style="--c:#55575e" data-c="#55575e" aria-label="灰"></button>
+                <button class="ui-swatch" type="button" style="--c:#17181b" data-c="#17181b" aria-label="黑"></button>
+                <button class="ui-swatch" type="button" style="--c:#ffffff" data-c="#ffffff" aria-label="白"></button>
+                <button class="ui-swatch" type="button" style="--c:#d9dbe0" data-c="#d9dbe0" aria-label="浅灰"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>32 验证码输入 OTP</span></div>
+        <div class="demo__body col">
+          <div class="ui-otp" data-otp>
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 1 位" />
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 2 位" />
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 3 位" />
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 4 位" />
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 5 位" />
+            <input class="ui-otp__b" type="text" maxlength="1" inputmode="numeric" aria-label="第 6 位" />
+          </div>
+          <span class="note">自动聚焦下一位，退格回退</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== 数据展示 · 18 ===================== -->
+  <section class="sec" id="s-data">
+    <div class="sec__head"><h2 class="sec__title">数据展示</h2><span class="sec__count">18</span></div>
+    <div class="dg">
+
+      <div class="demo" style="grid-column:1/-1">
+        <div class="demo__head"><span>33 表格 Table</span></div>
+        <div class="demo__body">
+          <div class="ui-tbl-wrap">
+            <table class="ui-tbl">
+              <thead>
+                <tr><th>组件</th><th>类别</th><th>状态</th><th>版本</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Button</td><td>基础</td><td><span class="ui-tag ui-tag--ok">稳定</span></td><td>1.0.0</td></tr>
+                <tr><td>Select</td><td>表单</td><td><span class="ui-tag ui-tag--ok">稳定</span></td><td>1.1.0</td></tr>
+                <tr><td>Table</td><td>数据展示</td><td><span class="ui-tag ui-tag--warn">测试</span></td><td>0.9.2</td></tr>
+                <tr><td>Dialog</td><td>反馈</td><td><span class="ui-tag ui-tag--ok">稳定</span></td><td>1.0.3</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note" style="margin-top:12px">斑马纹与间距区分行，无网格细线。</p>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>34 树形控件 Tree</span></div>
+        <div class="demo__body">
+          <div class="ui-tree" data-tree>
+            <div class="ui-tree__n is-open">
+              <div class="ui-tree__r" data-tree-row>
+                <svg class="ic ui-tree__c" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><span>组件库</span>
+              </div>
+              <div class="ui-tree__kids"><div>
+                <div class="ui-tree__n">
+                  <div class="ui-tree__r" data-tree-row>
+                    <svg class="ic ui-tree__c" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><span>基础</span>
+                  </div>
+                  <div class="ui-tree__kids"><div>
+                    <div class="ui-tree__n"><div class="ui-tree__r" data-tree-row>
+                      <svg class="ic ui-tree__c ui-tree__c--leaf" viewBox="0 0 24 24"></svg><span>Button</span>
+                    </div></div>
+                    <div class="ui-tree__n"><div class="ui-tree__r" data-tree-row>
+                      <svg class="ic ui-tree__c ui-tree__c--leaf" viewBox="0 0 24 24"></svg><span>Tag</span>
+                    </div></div>
+                  </div></div>
+                </div>
+                <div class="ui-tree__n"><div class="ui-tree__r" data-tree-row>
+                  <svg class="ic ui-tree__c ui-tree__c--leaf" viewBox="0 0 24 24"></svg><span>表单</span>
+                </div></div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>35 列表 List</span></div>
+        <div class="demo__body">
+          <ul class="ui-list">
+            <li class="ui-list__i">
+              <span class="ui-av ui-av--sm ui-av--primary">A</span><span>设计规范评审</span>
+              <span class="ui-list__m">今天 10:00</span>
+            </li>
+            <li class="ui-list__i">
+              <span class="ui-av ui-av--sm">B</span><span>组件库 1.1 发布</span>
+              <span class="ui-list__m">明天</span>
+            </li>
+            <li class="ui-list__i">
+              <span class="ui-av ui-av--sm">C</span><span>无障碍走查</span>
+              <span class="ui-list__m">周五</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>36 卡片 Card（无悬浮阴影）</span></div>
+        <div class="demo__body">
+          <div class="ui-card ui-card--fill">
+            <div class="ui-card__h">静态卡片</div>
+            <div class="ui-card__b ui-p ui-p--sm ui-p--2">
+              纯色块构成，无边框、无悬浮阴影、无位移，层级完全靠背景色区分。
+            </div>
+            <div class="ui-card__f">
+              <button class="ui-btn ui-btn--sm ui-btn--primary" type="button">确定</button>
+              <button class="ui-btn ui-btn--sm ui-btn--ghost" type="button">取消</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>37 描述列表 Descriptions</span></div>
+        <div class="demo__body">
+          <div class="ui-desc">
+            <span class="ui-desc__k">组件名称</span><span class="ui-desc__v">轻 UI</span>
+            <span class="ui-desc__k">技术栈</span><span class="ui-desc__v">原生 HTML / CSS / JS</span>
+            <span class="ui-desc__k">圆角</span><span class="ui-desc__v">8px（全局唯一）</span>
+            <span class="ui-desc__k">主题</span><span class="ui-desc__v">黑白 / 蓝 / 粉</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>38 统计数值 Statistic</span></div>
+        <div class="demo__body row" style="gap:30px">
+          <div class="ui-stat">
+            <span class="ui-stat__k">组件总数</span>
+            <span class="ui-stat__v">82<span class="ui-stat__s">个</span></span>
+            <span class="ui-stat__t ui-stat__t--up">
+              <svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>+18%
+            </span>
+          </div>
+          <div class="ui-stat">
+            <span class="ui-stat__k">主题数量</span>
+            <span class="ui-stat__v">3<span class="ui-stat__s">套</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>39 迷你趋势 Sparkline</span></div>
+        <div class="demo__body col">
+          <div class="ui-spark" data-spark="34,52,41,68,55,82,74,91,66,88,72,95"></div>
+          <div class="ui-spark" data-spark="80,62,70,48,58,36,52,30,44,26,38,22"></div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>40 进度条 Progress</span></div>
+        <div class="demo__body col">
+          <div class="ui-prog-row">
+            <div class="ui-prog"><div class="ui-prog__b" style="width:35%"></div></div>
+            <span class="ui-p ui-p--sm ui-p--3">35%</span>
+          </div>
+          <div class="ui-prog-row">
+            <div class="ui-prog"><div class="ui-prog__b ui-prog__b--ok" style="width:68%"></div></div>
+            <span class="ui-p ui-p--sm ui-p--3">68%</span>
+          </div>
+          <div class="ui-prog-row">
+            <div class="ui-prog ui-prog--lg"><div class="ui-prog__b ui-prog__b--err" style="width:92%"></div></div>
+            <span class="ui-p ui-p--sm ui-p--3">92%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>41 环形进度 Circle</span></div>
+        <div class="demo__body row" style="gap:22px">
+          <div class="ui-circle">
+            <svg width="76" height="76">
+              <circle class="ui-circle__t" cx="38" cy="38" r="31" fill="none" stroke-width="8"/>
+              <circle class="ui-circle__b" cx="38" cy="38" r="31" fill="none" stroke-width="8"
+                stroke-dasharray="194.8" stroke-dashoffset="194.8" data-ring=".75"/>
+            </svg>
+            <span class="ui-circle__x">75%</span>
+          </div>
+          <div class="ui-circle">
+            <svg width="76" height="76">
+              <circle class="ui-circle__t" cx="38" cy="38" r="31" fill="none" stroke-width="8"/>
+              <circle class="ui-circle__b" cx="38" cy="38" r="31" fill="none" stroke-width="8"
+                stroke-dasharray="194.8" stroke-dashoffset="194.8" data-ring=".3"/>
+            </svg>
+            <span class="ui-circle__x">30%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>42 仪表盘 Gauge</span></div>
+        <div class="demo__body row" style="gap:22px">
+          <div class="ui-gauge">
+            <svg width="140" height="84" viewBox="0 0 140 84">
+              <path d="M14 76 A56 56 0 0 1 126 76" fill="none" stroke="var(--surface-3)"
+                stroke-width="11" stroke-linecap="round"/>
+              <path d="M14 76 A56 56 0 0 1 126 76" fill="none" stroke="var(--primary)"
+                stroke-width="11" stroke-linecap="round"
+                stroke-dasharray="176" stroke-dashoffset="176" data-gauge=".68"/>
+            </svg>
+            <div class="ui-gauge__x">
+              <div class="ui-gauge__n">68</div>
+              <div class="ui-gauge__u">性能分</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>43 热力图 Heatmap</span></div>
+        <div class="demo__body col">
+          <div class="ui-hm" data-hm></div>
+          <div class="row" style="gap:6px">
+            <span class="note">少</span>
+            <span class="ui-hm__c" data-l="0"></span>
+            <span class="ui-hm__c" data-l="1"></span>
+            <span class="ui-hm__c" data-l="2"></span>
+            <span class="ui-hm__c" data-l="3"></span>
+            <span class="ui-hm__c" data-l="4"></span>
+            <span class="note">多</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo" style="grid-column:1/-1">
+        <div class="demo__head"><span>44 步骤条 Steps</span></div>
+        <div class="demo__body">
+          <div class="ui-steps">
+            <div class="ui-steps__i is-done">
+              <div class="ui-steps__bar"><span class="ui-steps__n">1</span><span class="ui-steps__l"></span></div>
+              <span class="ui-steps__t">填写信息</span>
+            </div>
+            <div class="ui-steps__i is-done">
+              <div class="ui-steps__bar"><span class="ui-steps__n">2</span><span class="ui-steps__l"></span></div>
+              <span class="ui-steps__t">确认配置</span>
+            </div>
+            <div class="ui-steps__i is-on">
+              <div class="ui-steps__bar"><span class="ui-steps__n">3</span><span class="ui-steps__l"></span></div>
+              <span class="ui-steps__t">提交审核</span>
+            </div>
+            <div class="ui-steps__i">
+              <div class="ui-steps__bar"><span class="ui-steps__n">4</span><span class="ui-steps__l"></span></div>
+              <span class="ui-steps__t">完成</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>45 时间轴 Timeline</span></div>
+        <div class="demo__body">
+          <div class="ui-tl">
+            <div class="ui-tl__i is-on">
+              <span class="ui-tl__d"></span>
+              <div class="ui-tl__t">2025-01-08 09:30</div>
+              <div class="ui-tl__h">发布 1.0.0</div>
+              <div class="ui-p ui-p--sm ui-p--3">首个稳定版本上线</div>
+            </div>
+            <div class="ui-tl__i">
+              <span class="ui-tl__d"></span>
+              <div class="ui-tl__t">2025-01-02 14:00</div>
+              <div class="ui-tl__h">完成视觉走查</div>
+              <div class="ui-p ui-p--sm ui-p--3">统一圆角与动效曲线</div>
+            </div>
+            <div class="ui-tl__i">
+              <span class="ui-tl__d"></span>
+              <div class="ui-tl__t">2024-12-20</div>
+              <div class="ui-tl__h">项目启动</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>46 日历 Calendar</span></div>
+        <div class="demo__body">
+          <div class="ui-cal" data-cal></div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>47 标签页 Tabs</span></div>
+        <div class="demo__body">
+          <div class="ui-tabs" data-tabs>
+            <div class="ui-tabs__nav" role="tablist">
+              <button class="ui-tabs__i is-on" type="button" role="tab" data-tab="t1">概览</button>
+              <button class="ui-tabs__i" type="button" role="tab" data-tab="t2">配置</button>
+              <button class="ui-tabs__i" type="button" role="tab" data-tab="t3">日志</button>
+            </div>
+            <div class="ui-tabs__p is-on" id="t1" role="tabpanel">
+              <p class="ui-p ui-p--sm ui-p--2">概览面板内容，切换时带淡入位移。</p>
+            </div>
+            <div class="ui-tabs__p" id="t2" role="tabpanel">
+              <p class="ui-p ui-p--sm ui-p--2">配置面板内容。</p>
+            </div>
+            <div class="ui-tabs__p" id="t3" role="tabpanel">
+              <p class="ui-p ui-p--sm ui-p--2">日志面板内容。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>48 折叠面板 Collapse</span></div>
+        <div class="demo__body">
+          <div class="ui-coll" data-coll>
+            <div class="ui-coll__i is-open">
+              <button class="ui-coll__h" type="button" aria-expanded="true">
+                <span>什么是轻 UI？</span>
+                <svg class="ic ui-coll__c" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ui-coll__b"><div>
+                <div class="ui-coll__x">一套基于原生 HTML / CSS / JavaScript 的组件库，零依赖、可主题化。</div>
+              </div></div>
+            </div>
+            <div class="ui-coll__i">
+              <button class="ui-coll__h" type="button" aria-expanded="false">
+                <span>支持哪些主题？</span>
+                <svg class="ic ui-coll__c" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ui-coll__b"><div>
+                <div class="ui-coll__x">黑白（灰阶）、蓝、淡粉红三套，可运行时切换并持久化。</div>
+              </div></div>
+            </div>
+            <div class="ui-coll__i">
+              <button class="ui-coll__h" type="button" aria-expanded="false">
+                <span>动效规范是什么？</span>
+                <svg class="ic ui-coll__c" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ui-coll__b"><div>
+                <div class="ui-coll__x">三段时长 110 / 180 / 280ms，统一缓动曲线，优先 transform 与 opacity。</div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>49 轮播 Carousel</span></div>
+        <div class="demo__body">
+          <div class="ui-car" data-car>
+            <div class="ui-car__track" data-car-track>
+              <div class="ui-car__s">第一屏</div>
+              <div class="ui-car__s">第二屏</div>
+              <div class="ui-car__s">第三屏</div>
+            </div>
+            <button class="ui-car__nav ui-car__nav--p" type="button" data-car-prev aria-label="上一张">
+              <svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button class="ui-car__nav ui-car__nav--n" type="button" data-car-next aria-label="下一张">
+              <svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <div class="ui-car__dots" data-car-dots></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>50 指标卡组 Metric</span></div>
+        <div class="demo__body col">
+          <div class="ui-metric">
+            <div class="row" style="justify-content:space-between">
+              <span class="ui-p ui-p--sm ui-p--3">本周新增</span>
+              <span class="ui-tag ui-tag--ok">+12.4%</span>
+            </div>
+            <div class="ui-stat__v">1,284</div>
+            <div class="ui-spark" data-spark="30,45,38,60,52,72,64,86,70,92"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== 反馈 · 14 ===================== -->
+  <section class="sec" id="s-fb">
+    <div class="sec__head"><h2 class="sec__title">反馈</h2><span class="sec__count">14</span></div>
+    <div class="dg">
+
+      <div class="demo">
+        <div class="demo__head"><span>51 · 52 · 55 对话框 / 抽屉 / 确认框</span></div>
+        <div class="demo__body row">
+          <button class="ui-btn ui-btn--primary" type="button" data-open="dlg">对话框</button>
+          <button class="ui-btn" type="button" data-open="drawer">抽屉</button>
+          <button class="ui-btn ui-btn--soft" type="button" data-open="confirm">确认框</button>
+          <button class="ui-btn ui-btn--danger" type="button" data-open="danger">危险确认</button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>53 消息提示 Message</span></div>
+        <div class="demo__body row">
+          <button class="ui-btn ui-btn--sm" type="button" data-msg="ok">成功</button>
+          <button class="ui-btn ui-btn--sm" type="button" data-msg="warn">警告</button>
+          <button class="ui-btn ui-btn--sm" type="button" data-msg="err">错误</button>
+          <button class="ui-btn ui-btn--sm" type="button" data-msg="info">信息</button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>54 通知 Notification</span></div>
+        <div class="demo__body row">
+          <button class="ui-btn ui-btn--sm" type="button" data-ntf="ok">成功通知</button>
+          <button class="ui-btn ui-btn--sm" type="button" data-ntf="info">普通通知</button>
+          <button class="ui-btn ui-btn--sm" type="button" data-ntf="warn">警告通知</button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>56 加载 Loading</span></div>
+        <div class="demo__body row">
+          <span class="ui-spin" style="color:var(--primary)"></span>
+          <span class="ui-spin ui-spin--lg" style="color:var(--text-2)"></span>
+          <div class="ui-loading" style="flex:1">
+            <span class="ui-spin ui-spin--lg" style="color:var(--primary)"></span>
+            <span>加载中…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>57 骨架屏 Skeleton</span></div>
+        <div class="demo__body">
+          <div style="display:flex;gap:13px;align-items:flex-start">
+            <span class="ui-sk ui-sk--av"></span>
+            <div style="flex:1">
+              <span class="ui-sk ui-sk--h"></span>
+              <span class="ui-sk ui-sk--t"></span>
+              <span class="ui-sk ui-sk--t" style="width:70%"></span>
+            </div>
+          </div>
+          <span class="ui-sk ui-sk--blk" style="margin-top:14px"></span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>58 气泡提示 Tooltip</span></div>
+        <div class="demo__body row">
+          <span class="ui-tip" tabindex="0">悬浮查看提示
+            <span class="ui-tip__bb" role="tooltip">这是一个 Tooltip</span>
+          </span>
+          <span class="ui-tip" tabindex="0">键盘聚焦也可触发
+            <span class="ui-tip__bb" role="tooltip">按 Tab 聚焦我</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>59 弹出浮层 Popover</span></div>
+        <div class="demo__body">
+          <div class="ui-pop ui-popover">
+            <button class="ui-btn" type="button" data-pop-trigger aria-haspopup="dialog">
+              点击展开
+              <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ui-pop__panel">
+              <div style="padding:14px 16px">
+                <div class="ui-p ui-p--b" style="margin-bottom:6px">浮层标题</div>
+                <p class="ui-p ui-p--sm ui-p--2" style="margin:0 0 12px">
+                  浮层带背景模糊与轻量阴影，承载次级操作。
+                </p>
+                <button class="ui-btn ui-btn--sm ui-btn--primary" type="button">知道了</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>60 空状态 Empty</span></div>
+        <div class="demo__body">
+          <div class="ui-empty">
+            <span class="ui-empty__art">
+              <svg class="ic" style="width:30px;height:30px" viewBox="0 0 24 24">
+                <path d="M4 7h16v12H4z"/><path d="M4 7l2-4h12l2 4"/><path d="M9 12h6"/>
+              </svg>
+            </span>
+            <span class="ui-empty__t">暂无数据</span>
+            <span class="ui-empty__d">换个筛选条件试试</span>
+            <button class="ui-btn ui-btn--sm ui-btn--primary" type="button">新建</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>61 结果页 Result</span></div>
+        <div class="demo__body">
+          <div class="ui-result">
+            <span class="ui-result__ic">
+              <svg class="ic" style="width:30px;height:30px" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <span class="ui-result__t">提交成功</span>
+            <span class="ui-result__d">我们已收到你的申请，将在 1 个工作日内完成审核。</span>
+            <div class="row">
+              <button class="ui-btn ui-btn--sm" type="button">返回列表</button>
+              <button class="ui-btn ui-btn--sm ui-btn--primary" type="button">查看详情</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>62 横幅 Banner</span></div>
+        <div class="demo__body col">
+          <div class="ui-banner">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <div><div class="ui-banner__t">新版本可用</div>
+              <div class="ui-banner__d">轻 UI 1.1 已发布，新增 18 个组件。</div></div>
+          </div>
+          <div class="ui-banner ui-banner--warn">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v9M12 17h.01"/></svg>
+            <div><div class="ui-banner__t">配额即将用尽</div>
+              <div class="ui-banner__d">本月剩余额度 8%，请及时升级。</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>63 气泡确认 Popconfirm</span></div>
+        <div class="demo__body">
+          <div class="ui-pop ui-pcf">
+            <button class="ui-btn ui-btn--danger" type="button" data-pop-trigger>
+              删除此项
+            </button>
+            <div class="ui-pcf__pop">
+              <div class="ui-pcf__t">确认删除？</div>
+              <div class="ui-pcf__d">删除后数据不可恢复。</div>
+              <div class="ui-pcf__f">
+                <button class="ui-btn ui-btn--sm ui-btn--ghost" type="button" data-pop-close>取消</button>
+                <button class="ui-btn ui-btn--sm ui-btn--danger" type="button" data-pop-close>删除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>64 顶部进度条 TopProgress</span></div>
+        <div class="demo__body col">
+          <p class="ui-p ui-p--sm ui-p--2">模拟页面加载时的顶部进度反馈。</p>
+          <button class="ui-btn ui-btn--sm ui-btn--primary" type="button" data-toprun>开始加载</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== 导航 · 10 ===================== -->
+  <section class="sec" id="s-nav">
+    <div class="sec__head"><h2 class="sec__title">导航</h2><span class="sec__count">10</span></div>
+    <div class="dg">
+
+      <div class="demo">
+        <div class="demo__head"><span>65 面包屑 Breadcrumb</span></div>
+        <div class="demo__body">
+          <nav class="ui-crumb" aria-label="面包屑">
+            <a href="#s-nav">首页</a>
+            <span class="ui-crumb__s"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+            <a href="#s-nav">组件库</a>
+            <span class="ui-crumb__s"><svg class="ic" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>
+            <span class="ui-crumb__c">导航组件</span>
+          </nav>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>66 分页 Pagination</span></div>
+        <div class="demo__body">
+          <div class="ui-page" data-page aria-label="分页">
+            <button class="ui-page__i" type="button" disabled aria-label="上一页">
+              <svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button class="ui-page__i is-on" type="button">1</button>
+            <button class="ui-page__i" type="button">2</button>
+            <button class="ui-page__i" type="button">3</button>
+            <span class="ui-page__e">…</span>
+            <button class="ui-page__i" type="button">12</button>
+            <button class="ui-page__i" type="button" aria-label="下一页">
+              <svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>67 导航菜单 Menu</span></div>
+        <div class="demo__body">
+          <nav class="ui-menu" data-menu>
+            <div class="ui-menu__g">概览</div>
+            <button class="ui-menu__i is-on" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg>
+              仪表盘
+            </button>
+            <button class="ui-menu__i" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              组件
+            </button>
+            <div class="ui-menu__g">设置</div>
+            <button class="ui-menu__i" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
+              偏好
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>68 侧边栏 Sider</span></div>
+        <div class="demo__body">
+          <div class="ui-sider" style="background:var(--surface-2)">
+            <div class="ui-sider__logo">
+              <span class="brand__mark" style="width:18px;height:18px"></span>控制台
+            </div>
+            <a class="ui-menu__i is-on" href="#s-nav">总览</a>
+            <a class="ui-menu__i" href="#s-nav">项目</a>
+            <a class="ui-menu__i" href="#s-nav">成员</a>
+            <a class="ui-menu__i" href="#s-nav">设置</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>69 锚点 Anchor</span></div>
+        <div class="demo__body">
+          <nav class="ui-anchor" data-anchor>
+            <a class="ui-anchor__i is-on" href="#s-basic">基础组件</a>
+            <a class="ui-anchor__i" href="#s-form">表单组件</a>
+            <a class="ui-anchor__i" href="#s-data">数据展示</a>
+            <a class="ui-anchor__i" href="#s-fb">反馈组件</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>70 回到顶部 BackTop</span></div>
+        <div class="demo__body col">
+          <p class="ui-p ui-p--sm ui-p--2">右下角固定按钮，滚动超过 300px 后出现。</p>
+          <p class="note">带透明度与位移入场动画。</p>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>71 下拉菜单 Dropdown</span></div>
+        <div class="demo__body">
+          <div class="ui-pop ui-dd">
+            <button class="ui-btn" type="button" data-pop-trigger aria-haspopup="menu">
+              操作
+              <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ui-pop__panel" role="menu">
+              <button class="ui-opt" type="button" role="menuitem">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M14 4l6 6-9 9H5v-6z"/></svg>编辑
+              </button>
+              <button class="ui-opt" type="button" role="menuitem">
+                <svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>复制
+              </button>
+              <div class="ui-dd__div"></div>
+              <button class="ui-opt" type="button" role="menuitem" style="color:var(--err)">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>删除
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>72 标签导航 TabBar</span></div>
+        <div class="demo__body">
+          <div class="ui-tbar" data-tbar role="tablist">
+            <button class="ui-tbar__i is-on" type="button" role="tab">全部</button>
+            <button class="ui-tbar__i" type="button" role="tab">进行中</button>
+            <button class="ui-tbar__i" type="button" role="tab">已完成</button>
+            <button class="ui-tbar__i" type="button" role="tab">已归档</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>73 命令面板 CommandPalette</span></div>
+        <div class="demo__body col">
+          <button class="ui-btn ui-btn--primary" type="button" data-open="cmd">
+            <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            打开命令面板
+          </button>
+          <span class="note">全局快捷键 <span class="ui-kbd">⌘</span> <span class="ui-kbd">K</span> / <span class="ui-kbd">Ctrl</span> <span class="ui-kbd">K</span></span>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>74 工具条 Toolbar</span></div>
+        <div class="demo__body">
+          <div class="ui-tools">
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="加粗">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M7 4h6a4 4 0 0 1 0 8H7z"/><path d="M7 12h7a4 4 0 0 1 0 8H7z"/></svg>
+            </button>
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="斜体">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M15 4H9M15 20H9M14 4l-4 16"/></svg>
+            </button>
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="下划线">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></svg>
+            </button>
+            <span class="ui-tools__sep"></span>
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="左对齐">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+            </button>
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="居中">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M6 18h12"/></svg>
+            </button>
+            <span class="ui-tools__sep"></span>
+            <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" aria-label="链接">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== 布局与其他 · 8 ===================== -->
+  <section class="sec" id="s-layout">
+    <div class="sec__head"><h2 class="sec__title">布局与其他</h2><span class="sec__count">8</span></div>
+    <div class="dg">
+
+      <div class="demo" style="grid-column:1/-1">
+        <div class="demo__head"><span>75 栅格 Grid</span></div>
+        <div class="demo__body col">
+          <div class="ui-row"><div class="ui-col">等分</div><div class="ui-col">等分</div></div>
+          <div class="ui-row">
+            <div class="ui-col ui-col--3">3/12</div>
+            <div class="ui-col ui-col--3">3/12</div>
+            <div class="ui-col ui-col--6">6/12</div>
+          </div>
+          <div class="ui-row">
+            <div class="ui-col ui-col--4">4/12</div>
+            <div class="ui-col ui-col--4">4/12</div>
+            <div class="ui-col ui-col--4">4/12</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>76 容器 Container</span></div>
+        <div class="demo__body col">
+          <div class="ui-box ui-box--sm">sm · 最大 420px</div>
+          <div class="ui-box ui-box--md">md · 最大 640px</div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>77 分隔面板 Splitter</span></div>
+        <div class="demo__body">
+          <div class="ui-split" data-split>
+            <div class="ui-split__p" data-pane>左侧面板，拖拽中间分隔条调整宽度，支持左右方向键。</div>
+            <div class="ui-split__bar" data-split-bar role="separator" aria-orientation="vertical" tabindex="0">
+              <span class="ui-split__g"></span>
+            </div>
+            <div class="ui-split__p" data-pane>右侧面板内容。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>78 粘性布局 Sticky</span></div>
+        <div class="demo__body">
+          <div class="ui-sticky-scroll">
+            <div class="ui-sticky">粘性头部 · 滚动时保持吸顶</div>
+            <div style="padding:15px" class="ui-p ui-p--sm ui-p--2">
+              向下滚动容器内容，可以看到吸顶效果。<br><br>
+              · 第一条内容<br>· 第二条内容<br>· 第三条内容<br>
+              · 第四条内容<br>· 第五条内容<br>· 第六条内容<br>
+              · 第七条内容<br>· 第八条内容
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>79 浮动按钮 FAB</span></div>
+        <div class="demo__body row">
+          <button class="ui-fab" type="button">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新建
+          </button>
+          <button class="ui-ibtn ui-ibtn--primary ui-ibtn--lg" type="button" aria-label="新建">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>80 图片预览 ImagePreview</span></div>
+        <div class="demo__body">
+          <div class="ui-img__thumb" data-preview>
+            <svg class="ic" style="width:28px;height:28px" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/>
+              <path d="m5 17 4-4 3 3 3-3 4 4"/>
+            </svg>
+          </div>
+          <p class="note" style="margin-top:12px">点击缩略图打开预览遮罩。</p>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>81 瀑布流 Masonry</span></div>
+        <div class="demo__body">
+          <div class="ui-masonry">
+            <div class="ui-box" style="height:70px">卡片 A</div>
+            <div class="ui-box" style="height:110px">卡片 B</div>
+            <div class="ui-box" style="height:86px">卡片 C</div>
+            <div class="ui-box" style="height:60px">卡片 D</div>
+            <div class="ui-box" style="height:100px">卡片 E</div>
+            <div class="ui-box" style="height:78px">卡片 F</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo">
+        <div class="demo__head"><span>82 区块标题 Section</span></div>
+        <div class="demo__body col">
+          <div class="ui-section"><span class="ui-section__bar"></span><span class="ui-section__t">基础信息</span></div>
+          <div class="ui-section"><span class="ui-section__bar" style="background:var(--ok)"></span><span class="ui-section__t">安全设置</span></div>
+          <div class="ui-section"><span class="ui-section__bar" style="background:var(--warn)"></span><span class="ui-section__t">高级选项</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  </main>
+</div>
+
+<!-- ===================== 遮罩层组 ===================== -->
+
+<div class="ui-mask" id="dlg" role="dialog" aria-modal="true" aria-label="基础对话框">
+  <div class="ui-dlg">
+    <div class="ui-dlg__h">
+      <span class="ui-dlg__t">对话框标题</span>
+      <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-close aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ui-dlg__b">
+      <p style="margin:0">遮罩使用背景模糊，弹窗使用轻量阴影，圆角统一 8px，无边框。</p>
+    </div>
+    <div class="ui-dlg__f">
+      <button class="ui-btn ui-btn--ghost" type="button" data-close>取消</button>
+      <button class="ui-btn ui-btn--primary" type="button" data-close>确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui-mask" id="confirm" role="alertdialog" aria-modal="true" aria-label="确认框">
+  <div class="ui-dlg" style="width:min(390px,100%)">
+    <div class="ui-dlg__h">
+      <span class="ui-dlg__t">确认提交？</span>
+      <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-close aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ui-dlg__b"><p style="margin:0">提交后将进入审核流程，期间不可修改。</p></div>
+    <div class="ui-dlg__f">
+      <button class="ui-btn ui-btn--ghost" type="button" data-close>取消</button>
+      <button class="ui-btn ui-btn--primary" type="button" data-close>确认提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui-mask" id="danger" role="alertdialog" aria-modal="true" aria-label="危险确认">
+  <div class="ui-dlg" style="width:min(390px,100%)">
+    <div class="ui-dlg__h">
+      <span class="ui-dlg__t">确认删除？</span>
+      <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-close aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ui-dlg__b"><p style="margin:0">删除后数据不可恢复，请确认操作。</p></div>
+    <div class="ui-dlg__f">
+      <button class="ui-btn ui-btn--ghost" type="button" data-close>取消</button>
+      <button class="ui-btn ui-btn--danger" type="button" data-close>确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui-mask ui-mask--drawer" id="drawer" role="dialog" aria-modal="true" aria-label="抽屉">
+  <aside class="ui-drawer">
+    <div class="ui-drawer__h">
+      <span class="ui-dlg__t">抽屉面板</span>
+      <button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-close aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="ui-drawer__b">
+      <p>抽屉从右侧滑入，使用 280ms 的 ease-inout 曲线，仅 transform 参与动画。</p>
+      <p>背景模糊只作用于遮罩层。</p>
+      <hr class="ui-hr" />
+      <div class="col">
+        <input class="ui-in" type="text" placeholder="表单字段一" aria-label="字段一" />
+        <input class="ui-in" type="text" placeholder="表单字段二" aria-label="字段二" />
+        <textarea class="ui-ta" rows="3" placeholder="备注…" aria-label="备注"></textarea>
+      </div>
+    </div>
+    <div class="ui-drawer__f">
+      <button class="ui-btn ui-btn--ghost" type="button" data-close>取消</button>
+      <button class="ui-btn ui-btn--primary" type="button" data-close>保存</button>
+    </div>
+  </aside>
+</div>
+
+<div class="ui-mask" id="preview" role="dialog" aria-modal="true" aria-label="图片预览">
+  <div class="ui-img__stage">
+    <div class="ui-img__art">图片预览区域</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px">
+      <button class="ui-btn ui-btn--sm ui-btn--primary" type="button" data-close>关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui-mask" id="cmd" role="dialog" aria-modal="true" aria-label="命令面板">
+  <div class="ui-cmd">
+    <div class="ui-cmd__search">
+      <svg class="ic" style="color:var(--text-3);width:18px;height:18px" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+      </svg>
+      <input type="text" placeholder="搜索组件或执行命令…" data-cmd-input aria-label="命令搜索" autocomplete="off" />
+      <span class="ui-kbd">Esc</span>
+    </div>
+    <div class="ui-cmd__list" data-cmd-list>
+      <div class="ui-cmd__group">跳转</div>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-basic">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        基础组件
+        <span class="ui-cmd__hint">12 个</span>
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-form">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg>
+        表单组件
+        <span class="ui-cmd__hint">20 个</span>
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-data">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v4H4zM4 14h16v4H4z"/></svg>
+        数据展示
+        <span class="ui-cmd__hint">18 个</span>
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-fb">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>
+        反馈组件
+        <span class="ui-cmd__hint">14 个</span>
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-nav">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        导航组件
+        <span class="ui-cmd__hint">10 个</span>
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-go="#s-layout">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="16" height="7"/></svg>
+        布局与其他
+        <span class="ui-cmd__hint">8 个</span>
+      </button>
+      <div class="ui-cmd__group">外观</div>
+      <button class="ui-cmd__item" type="button" data-cmd-theme="theme-mono">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>
+        切换到黑白主题
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-theme="theme-blue">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>
+        切换到 Win 蓝主题
+      </button>
+      <button class="ui-cmd__item" type="button" data-cmd-theme="theme-pink">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>
+        切换到淡粉红主题
+      </button>
+      <div class="ui-ac__none" data-cmd-none hidden>没有匹配的命令</div>
+    </div>
+    <div class="ui-cmd__foot">
+      <span><span class="ui-kbd">↑</span><span class="ui-kbd">↓</span> 选择</span>
+      <span><span class="ui-kbd">↵</span> 执行</span>
+      <span><span class="ui-kbd">Esc</span> 关闭</span>
+    </div>
+  </div>
+</div>
+
+<div class="ui-msg-layer" data-msg-layer aria-live="polite"></div>
+<div class="ui-ntf-layer" data-ntf-layer aria-live="polite"></div>
+
+<button class="ui-top" type="button" data-top aria-label="回到顶部">
+  <svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script>
+/* =========================================================================
+   轻 UI 运行时
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.prototype.slice.call(r.querySelectorAll(s));
+  const p2 = n => String(n).padStart(2, '0');
+
+  /* -----------------------------------------------------------------------
+     1. 主题
+     ----------------------------------------------------------------------- */
+  const THEMES = ['theme-mono', 'theme-blue', 'theme-pink'];
+  const root = document.documentElement;
+  let themeTimer = null;
+
+  function applyTheme(name, animate) {
+    if (THEMES.indexOf(name) < 0) name = 'theme-blue';
+
+    if (animate !== false) {
+      root.classList.add('theme-anim');
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(() => root.classList.remove('theme-anim'), 340);
+    }
+
+    root.classList.remove.apply(root.classList, THEMES);
+    root.classList.add(name);
+
+    try { localStorage.setItem('lightui-theme', name); } catch (e) {}
+
+    $$('[data-theme]').forEach(b => {
+      const on = b.dataset.theme === name;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  $$('[data-theme]').forEach(b => {
+    b.addEventListener('click', () => applyTheme(b.dataset.theme));
+  });
+
+  let saved = 'theme-blue';
+  try { saved = localStorage.getItem('lightui-theme') || 'theme-blue'; } catch (e) {}
+  applyTheme(saved, false);
+
+  /* -----------------------------------------------------------------------
+     2. 弹层通用
+     ----------------------------------------------------------------------- */
+  function closePops(except) {
+    $$('.ui-pop.is-open, .ui-dp.is-open, .ui-cas.is-open, .ui-ac.is-open, .ui-cp.is-open')
+      .forEach(el => { if (el !== except) el.classList.remove('is-open'); });
+  }
+
+  function openMask(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('is-open');
+    const focusable = el.querySelector('input, button, [tabindex]');
+    if (focusable) setTimeout(() => focusable.focus(), 60);
+  }
+
+  document.addEventListener('click', function (e) {
+    const opener = e.target.closest('[data-open]');
+    if (opener) { openMask(opener.dataset.open); return; }
+
+    const closer = e.target.closest('[data-close]');
+    if (closer) {
+      const m = closer.closest('.ui-mask');
+      if (m) m.classList.remove('is-open');
+      return;
+    }
+
+    if (e.target.classList.contains('ui-mask')) {
+      e.target.classList.remove('is-open');
+      return;
+    }
+
+    const popClose = e.target.closest('[data-pop-close]');
+    if (popClose) {
+      const host = popClose.closest('.ui-pop');
+      if (host) host.classList.remove('is-open');
+      return;
+    }
+
+    const trigger = e.target.closest('[data-pop-trigger], [data-dp-trigger]');
+    if (trigger) {
+      const host = trigger.closest('.ui-pop, .ui-dp');
+      if (host) {
+        const willOpen = !host.classList.contains('is-open');
+        closePops(host);
+        host.classList.toggle('is-open', willOpen);
+      }
+      return;
+    }
+
+    if (!e.target.closest('.ui-pop, .ui-dp, .ui-cas, .ui-ac, .ui-cp')) closePops();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    const masks = $$('.ui-mask.is-open');
+    if (masks.length) { masks[masks.length - 1].classList.remove('is-open'); return; }
+    closePops();
+  });
+
+  /* -----------------------------------------------------------------------
+     3. 基础组件
+     ----------------------------------------------------------------------- */
+  $$('[data-swatch]').forEach(box => {
+    box.addEventListener('click', e => {
+      const sw = e.target.closest('.ui-swatch');
+      if (!sw) return;
+      $$('.ui-swatch', box).forEach(s => s.classList.toggle('is-on', s === sw));
+    });
+  });
+
+  /* -----------------------------------------------------------------------
+     4. 表单组件
+     ----------------------------------------------------------------------- */
+  $$('[data-pw-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = $('input', btn.closest('.ui-ing'));
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+    });
+  });
+
+  $$('[data-pw-strength]').forEach(inp => {
+    const hint = $('[data-pw-hint]', inp.closest('.ui-ing'));
+    if (!hint) return;
+    inp.addEventListener('input', () => {
+      const v = inp.value;
+      let score = 0;
+      if (v.length >= 6) score++;
+      if (/[A-Z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+      const labels = ['弱', '弱', '中', '强', '很强'];
+      hint.textContent = '强度：' + labels[score];
+    });
+  });
+
+  $$('[data-num]').forEach(box => {
+    const input = $('.ui-num__i', box);
+    $$('.ui-num__b', box).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const step = Number(btn.dataset.step);
+        const min = input.min === '' ? -Infinity : Number(input.min);
+        const max = input.max === '' ? Infinity : Number(input.max);
+        let v = Number(input.value || 0) + step;
+        v = Math.min(max, Math.max(min, v));
+        input.value = v;
+      });
+    });
+  });
+
+  $$('[data-ind]').forEach(cb => { cb.indeterminate = true; });
+
+  $$('[data-slider]').forEach(r => {
+    const out = $('[data-slider-v]', r.closest('.ui-slider'));
+    const sync = () => { if (out) out.textContent = r.value; };
+    r.addEventListener('input', sync);
+    sync();
+  });
+
+  $$('[data-rate]').forEach(rate => {
+    const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5 6.1 20.6l1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
+    const textEl = $('[data-rate-text]', rate.parentElement);
+    let current = Number(rate.dataset.val || 0);
+
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ui-rate__i';
+      b.innerHTML = STAR;
+      b.dataset.i = String(i);
+      b.setAttribute('aria-label', i + ' 分');
+      rate.appendChild(b);
+    }
+
+    function render(n) {
+      $$('.ui-rate__i', rate).forEach(el => {
+        el.classList.toggle('is-on', Number(el.dataset.i) <= n);
+      });
+      if (textEl) textEl.textContent = n + ' 分';
+    }
+
+    rate.addEventListener('click', e => {
+      const it = e.target.closest('.ui-rate__i');
+      if (!it) return;
+      current = Number(it.dataset.i);
+      rate.dataset.val = String(current);
+      render(current);
+    });
+    rate.addEventListener('mouseover', e => {
+      const it = e.target.closest('.ui-rate__i');
+      if (it) render(Number(it.dataset.i));
+    });
+    rate.addEventListener('mouseleave', () => render(current));
+
+    render(current);
+  });
+
+  $$('[data-select]').forEach(sel => {
+    sel.addEventListener('click', e => {
+      const opt = e.target.closest('.ui-opt');
+      if (!opt) return;
+      const val = $('[data-select-val]', sel);
+      if (val) val.textContent = opt.textContent.trim();
+      $$('.ui-opt', sel).forEach(o => o.classList.toggle('is-on', o === opt));
+      sel.classList.remove('is-open');
+    });
+  });
+
+  $$('[data-dp]').forEach(dp => {
+    const grid = $('.cal__g', dp);
+    const title = $('.cal__t', dp);
+    const valEl = $('[data-dp-val]', dp);
+    const today = new Date();
+    const todayStr = today.getFullYear() + '-' + p2(today.getMonth() + 1) + '-' + p2(today.getDate());
+
+    const st = { y: today.getFullYear(), m: today.getMonth(), v: valEl.textContent.trim() };
+
+    function render() {
+      title.textContent = st.y + ' 年 ' + (st.m + 1) + ' 月';
+      const first = new Date(st.y, st.m, 1).getDay();
+      const days = new Date(st.y, st.m + 1, 0).getDate();
+      const prev = new Date(st.y, st.m, 0).getDate();
+      let html = '';
+
+      for (let i = 0; i < 42; i++) {
+        let day, cls = 'cal__d', cy = st.y, cm = st.m;
+        if (i < first) { day = prev - first + 1 + i; cm = st.m - 1; cls += ' is-out'; }
+        else if (i >= first + days) { day = i - first - days + 1; cm = st.m + 1; cls += ' is-out'; }
+        else { day = i - first + 1; }
+        const d = new Date(cy, cm, day);
+        const ds = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+        if (ds === st.v) cls += ' is-on';
+        if (ds === todayStr) cls += ' is-today';
+        html += '<button type="button" class="' + cls + '" data-day="' + ds + '">' + day + '</button>';
+      }
+      grid.innerHTML = html;
+    }
+
+    dp.addEventListener('click', e => {
+      if (e.target.closest('[data-dp-prev]')) {
+        st.m--; if (st.m < 0) { st.m = 11; st.y--; } render(); return;
+      }
+      if (e.target.closest('[data-dp-next]')) {
+        st.m++; if (st.m > 11) { st.m = 0; st.y++; } render(); return;
+      }
+      const dayBtn = e.target.closest('[data-day]');
+      if (dayBtn) {
+        st.v = dayBtn.dataset.day;
+        valEl.textContent = st.v;
+        render();
+        dp.classList.remove('is-open');
+      }
+    });
+
+    render();
+  });
+
+  (function () {
+    const h = $('[data-tp-h]'), m = $('[data-tp-m]'), out = $('[data-tp-out]');
+    if (!h || !m || !out) return;
+    const sync = () => { out.textContent = h.value + ':' + m.value; };
+    h.addEventListener('change', sync);
+    m.addEventListener('change', sync);
+    sync();
+  })();
+
+  $$('[data-cas]').forEach(cas => {
+    const DATA = {
+      '浙江省': { '杭州市': ['西湖区', '余杭区', '滨江区'], '宁波市': ['海曙区', '鄞州区'] },
+      '江苏省': { '南京市': ['玄武区', '鼓楼区', '江宁区'], '苏州市': ['姑苏区', '工业园区'] }
+    };
+    const c1 = $('[data-cas-col="1"]', cas);
+    const c2 = $('[data-cas-col="2"]', cas);
+    const out = $('[data-cas-val]', cas);
+    const picked = ['请选择', '请选择', '请选择'];
+
+    function sync() { out.textContent = picked.join(' / '); }
+    function fill(col, list) {
+      col.innerHTML = list.map(t => '<button class="ui-opt" type="button">' + t + '</button>').join('');
+    }
+
+    cas.addEventListener('click', e => {
+      const opt = e.target.closest('.ui-opt');
+      if (!opt) return;
+      const col = opt.closest('.ui-cas__col');
+      const idx = Number(col.dataset.casCol);
+      picked[idx] = opt.textContent.trim();
+
+      if (idx === 0) {
+        picked[1] = '请选择'; picked[2] = '请选择';
+        fill(c1, Object.keys(DATA[picked[0]] || {}));
+        c2.innerHTML = '';
+      } else if (idx === 1) {
+        picked[2] = '请选择';
+        fill(c2, (DATA[picked[0]] || {})[picked[1]] || []);
+      }
+
+      $$('.ui-opt', cas).forEach(o => o.classList.remove('is-on'));
+      opt.classList.add('is-on');
+      sync();
+      if (idx === 2) cas.classList.remove('is-open');
+    });
+
+    sync();
+  });
+
+  $$('[data-up]').forEach(up => {
+    const drop = $('.ui-up__drop', up);
+    const input = $('input[type=file]', up);
+    const list = $('[data-up-list]', up);
+
+    function add(files) {
+      Array.prototype.slice.call(files).forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'ui-up__f';
+        row.innerHTML =
+          '<svg class="ic" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>' +
+          '<span></span><span class="ui-list__m">' + Math.max(1, Math.round(f.size / 1024)) + ' KB</span>';
+        $('span', row).textContent = f.name;
+        list.appendChild(row);
+      });
+    }
+
+    input.addEventListener('change', () => add(input.files));
+    ['dragenter', 'dragover'].forEach(ev =>
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev =>
+      drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', e => {
+      if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files);
+    });
+  });
+
+  $$('[data-ac]').forEach(ac => {
+    const input = $('input', ac);
+    const panel = $('.ui-ac__pop', ac);
+    const none = $('.ui-ac__none', ac);
+    const opts = $$('.ui-opt', ac);
+
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let hits = 0;
+      opts.forEach(o => {
+        const ok = !q || o.textContent.toLowerCase().indexOf(q) > -1;
+        o.hidden = !ok;
+        if (ok) hits++;
+      });
+      if (none) none.hidden = hits > 0;
+      ac.classList.add('is-open');
+    });
+
+    input.addEventListener('focus', () => ac.classList.add('is-open'));
+
+    panel.addEventListener('click', e => {
+      const o = e.target.closest('.ui-opt');
+      if (!o) return;
+      input.value = o.textContent.trim();
+      ac.classList.remove('is-open');
+    });
+  });
+
+  $$('[data-seg]').forEach(seg => {
+    seg.addEventListener('click', e => {
+      const it = e.target.closest('.ui-seg__i');
+      if (!it) return;
+      $$('.ui-seg__i', seg).forEach(i => i.classList.toggle('is-on', i === it));
+    });
+  });
+
+  $$('[data-ti]').forEach(ti => {
+    const input = $('.ui-ti__in', ti);
+
+    function bindRemove(btn) {
+      btn.addEventListener('click', () => {
+        const tag = btn.closest('.ui-tag');
+        if (tag) tag.remove();
+      });
+    }
+    $$('[data-ti-x]', ti).forEach(bindRemove);
+
+    ti.addEventListener('click', e => { if (e.target === ti) input.focus(); });
+
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const v = input.value.trim();
+      if (!v) return;
+      e.preventDefault();
+
+      const tag = document.createElement('span');
+      tag.className = 'ui-tag ui-tag--primary';
+      tag.textContent = v;
+
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'ui-tag__x';
+      x.setAttribute('aria-label', '移除');
+      x.innerHTML = '<svg class="ic" style="width:10px;height:10px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      bindRemove(x);
+
+      tag.appendChild(x);
+      ti.insertBefore(tag, input);
+      input.value = '';
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !input.value) {
+        const tags = $$('.ui-tag', ti);
+        if (tags.length) tags[tags.length - 1].remove();
+      }
+    });
+  });
+
+  $$('[data-cp]').forEach(cp => {
+    const dot = $('[data-cp-dot]', cp);
+    const val = $('[data-cp-val]', cp);
+    cp.addEventListener('click', e => {
+      const sw = e.target.closest('.ui-swatch');
+      if (!sw) return;
+      const c = sw.dataset.c;
+      dot.style.setProperty('--c', c);
+      val.textContent = c;
+      cp.classList.remove('is-open');
+    });
+  });
+
+  $$('[data-otp]').forEach(otp => {
+    const boxes = $$('.ui-otp__b', otp);
+
+    boxes.forEach((box, i) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/\D/g, '').slice(0, 1);
+        box.classList.toggle('is-filled', !!box.value);
+        if (box.value && i < boxes.length - 1) boxes[i + 1].focus();
+      });
+
+      box.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !box.value && i > 0) {
+          boxes[i - 1].focus();
+          boxes[i - 1].value = '';
+          boxes[i - 1].classList.remove('is-filled');
+          e.preventDefault();
+        }
+        if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+        if (e.key === 'ArrowRight' && i < boxes.length - 1) boxes[i + 1].focus();
+      });
+
+      box.addEventListener('paste', e => {
+        const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        if (!text) return;
+        e.preventDefault();
+        for (let k = 0; k < boxes.length - i && k < text.length; k++) {
+          boxes[i + k].value = text[k];
+          boxes[i + k].classList.add('is-filled');
+        }
+        const next = Math.min(i + text.length, boxes.length - 1);
+        boxes[next].focus();
+      });
+    });
+  });
+
+  /* -----------------------------------------------------------------------
+     5. 数据展示
+     ----------------------------------------------------------------------- */
+  $$('[data-tree]').forEach(tree => {
+    tree.addEventListener('click', e => {
+      const row = e.target.closest('[data-tree-row]');
+      if (!row) return;
+      const node = row.parentElement;
+      if (node.querySelector(':scope > .ui-tree__kids')) node.classList.toggle('is-open');
+      $$('[data-tree-row]', tree).forEach(r => r.classList.remove('is-on'));
+      row.classList.add('is-on');
+    });
+  });
+
+  $$('[data-spark]').forEach(sp => {
+    const vals = sp.dataset.spark.split(',').map(Number);
+    const max = Math.max.apply(null, vals);
+    sp.innerHTML = vals.map((v, i) =>
+      '<span class="ui-spark__b' + (v < max * 0.45 ? ' ui-spark__b--soft' : '') +
+      '" style="height:' + Math.max(8, (v / max) * 100) + '%;animation-delay:' + (i * 32) + 'ms"></span>'
+    ).join('');
+  });
+
+  $$('[data-ring]').forEach(ring => {
+    const r = Number(ring.getAttribute('r'));
+    const c = 2 * Math.PI * r;
+    const ratio = Number(ring.dataset.ring);
+    ring.setAttribute('stroke-dasharray', c.toFixed(1));
+    ring.setAttribute('stroke-dashoffset', c.toFixed(1));
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        ring.style.strokeDashoffset = (c * (1 - ratio)).toFixed(1);
+      }, 120);
+    });
+  });
+
+  $$('[data-gauge]').forEach(g => {
+    const len = 176;
+    const ratio = Number(g.dataset.gauge);
+    g.setAttribute('stroke-dasharray', len);
+    g.setAttribute('stroke-dashoffset', len);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        g.style.transition = 'stroke-dashoffset 700ms cubic-bezier(.22,.61,.36,1)';
+        g.style.strokeDashoffset = (len * (1 - ratio)).toFixed(1);
+      }, 140);
+    });
+  });
+
+  $$('[data-hm]').forEach(hm => {
+    let html = '';
+    for (let i = 0; i < 7 * 26; i++) {
+      const r = Math.random();
+      const lv = r > 0.82 ? 4 : r > 0.66 ? 3 : r > 0.48 ? 2 : r > 0.3 ? 1 : 0;
+      html += '<span class="ui-hm__c" data-l="' + lv + '"></span>';
+    }
+    hm.innerHTML = html;
+  });
+
+  $$('[data-cal]').forEach(cal => {
+    const today = new Date();
+    const st = { y: today.getFullYear(), m: today.getMonth() };
+    const marks = {};
+    marks[st.y + '-' + p2(st.m + 1) + '-08'] = 1;
+    marks[st.y + '-' + p2(st.m + 1) + '-18'] = 1;
+    marks[st.y + '-' + p2(st.m + 1) + '-23'] = 1;
+
+    cal.innerHTML =
+      '<div class="cal__h"><span class="cal__t"></span><span class="cal__nav">' +
+        '<button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-c-prev aria-label="上个月">' +
+          '<svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>' +
+        '<button class="ui-ibtn ui-ibtn--sm ui-ibtn--ghost" type="button" data-c-next aria-label="下个月">' +
+          '<svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>' +
+      '</span></div>' +
+      '<div class="cal__w"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>' +
+      '<div class="cal__g"></div>';
+
+    const todayStr = today.getFullYear() + '-' + p2(today.getMonth() + 1) + '-' + p2(today.getDate());
+
+    function render() {
+      $('.cal__t', cal).textContent = st.y + ' 年 ' + (st.m + 1) + ' 月';
+      const grid = $('.cal__g', cal);
+      const first = new Date(st.y, st.m, 1).getDay();
+      const days = new Date(st.y, st.m + 1, 0).getDate();
+      const prev = new Date(st.y, st.m, 0).getDate();
+      let html = '';
+      for (let i = 0; i < 42; i++) {
+        let day, cls = 'cal__d', cy = st.y, cm = st.m;
+        if (i < first) { day = prev - first + 1 + i; cm = st.m - 1; cls += ' is-out'; }
+        else if (i >= first + days) { day = i - first - days + 1; cm = st.m + 1; cls += ' is-out'; }
+        else { day = i - first + 1; }
+        const d = new Date(cy, cm, day);
+        const ds = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+        if (marks[ds]) cls += ' is-marked';
+        if (ds === todayStr) cls += ' is-today';
+        html += '<button type="button" class="' + cls + '">' + day + '</button>';
+      }
+      grid.innerHTML = html;
+    }
+
+    cal.addEventListener('click', e => {
+      if (e.target.closest('[data-c-prev]')) { st.m--; if (st.m < 0) { st.m = 11; st.y--; } render(); }
+      else if (e.target.closest('[data-c-next]')) { st.m++; if (st.m > 11) { st.m = 0; st.y++; } render(); }
+    });
+
+    render();
+  });
+
+  $$('[data-tabs]').forEach(tabs => {
+    tabs.addEventListener('click', e => {
+      const t = e.target.closest('[data-tab]');
+      if (!t) return;
+      $$('.ui-tabs__i', tabs).forEach(i => i.classList.toggle('is-on', i === t));
+      $$('.ui-tabs__p', tabs).forEach(p => p.classList.toggle('is-on', p.id === t.dataset.tab));
+    });
+  });
+
+  $$('[data-coll]').forEach(col => {
+    col.addEventListener('click', e => {
+      const head = e.target.closest('.ui-coll__h');
+      if (!head) return;
+      const item = head.parentElement;
+      const open = item.classList.toggle('is-open');
+      head.setAttribute('aria-expanded', String(open));
+    });
+  });
+
+  $$('[data-car]').forEach(car => {
+    const track = $('[data-car-track]', car);
+    const slides = $$('.ui-car__s', car);
+    const dotsBox = $('[data-car-dots]', car);
+    let idx = 0, timer = null;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    slides.forEach((_, i) => {
+      const d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'ui-car__dot' + (i === 0 ? ' is-on' : '');
+      d.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+      d.addEventListener('click', () => go(i));
+      dotsBox.appendChild(d);
+    });
+
+    function go(i) {
+      idx = (i + slides.length) % slides.length;
+      track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+      $$('.ui-car__dot', car).forEach((d, di) => d.classList.toggle('is-on', di === idx));
+    }
+
+    $('[data-car-prev]', car).addEventListener('click', () => go(idx - 1));
+    $('[data-car-next]', car).addEventListener('click', () => go(idx + 1));
+
+    if (!reduce) {
+      const start = () => { timer = setInterval(() => go(idx + 1), 4200); };
+      const stop = () => clearInterval(timer);
+      start();
+      car.addEventListener('mouseenter', stop);
+      car.addEventListener('mouseleave', start);
+    }
+  });
+
+  /* -----------------------------------------------------------------------
+     6. 反馈
+     ----------------------------------------------------------------------- */
+  const MSG_ICONS = {
+    ok:   '<path d="M20 6 9 17l-5-5"/>',
+    warn: '<path d="M12 4v9M12 17h.01"/>',
+    err:  '<path d="M18 6 6 18M6 6l12 12"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+  };
+  const MSG_TEXT = { ok: '操作成功', warn: '请注意检查', err: '操作失败', info: '提示信息' };
+
+  function showMsg(type) {
+    const layer = $('[data-msg-layer]');
+    if (!layer) return;
+    const el = document.createElement('div');
+    el.className = 'ui-msg ui-msg--' + type;
+    el.innerHTML =
+      '<svg class="ic ui-msg__i" viewBox="0 0 24 24">' + MSG_ICONS[type] + '</svg>' +
+      '<span>' + MSG_TEXT[type] + '</span>';
+    layer.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('is-out');
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }, 2200);
+  }
+
+  $$('[data-msg]').forEach(b => b.addEventListener('click', () => showMsg(b.dataset.msg)));
+
+  function showNtf(type) {
+    const layer = $('[data-ntf-layer]');
+    if (!layer) return;
+    const el = document.createElement('div');
+    el.className = 'ui-ntf ui-ntf--' + type;
+    const titles = { ok: '发布成功', warn: '配额提醒', err: '同步失败', info: '系统通知' };
+    const descs = {
+      ok: '组件库已更新到 1.1.0，包含 3 套主题与 82 个组件。',
+      warn: '本月剩余额度 8%，请及时升级。',
+      err: '网络异常，请稍后重试。',
+      info: '你有一条新的团队消息。'
+    };
+    el.innerHTML =
+      '<div class="ui-ntf__t">' + titles[type] + '</div>' +
+      '<div class="ui-ntf__d">' + descs[type] + '</div>';
+    layer.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('is-out');
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }, 3600);
+  }
+
+  $$('[data-ntf]').forEach(b => b.addEventListener('click', () => showNtf(b.dataset.ntf)));
+
+  $$('[data-preview]').forEach(t => {
+    t.addEventListener('click', () => openMask('preview'));
+  });
+
+  (function () {
+    const bar = $('[data-topbar]');
+    const fill = $('[data-topbar-bar]');
+    const btn = $('[data-toprun]');
+    if (!bar || !fill || !btn) return;
+
+    btn.addEventListener('click', () => {
+      bar.classList.add('is-show');
+      let w = 0;
+      fill.style.width = '0%';
+
+      const t1 = setInterval(() => {
+        w += Math.random() * 16 + 6;
+        if (w >= 88) { clearInterval(t1); return; }
+        fill.style.width = w + '%';
+      }, 200);
+
+      setTimeout(() => {
+        clearInterval(t1);
+        fill.style.width = '100%';
+        setTimeout(() => {
+          bar.classList.remove('is-show');
+          setTimeout(() => { fill.style.width = '0%'; }, 260);
+        }, 320);
+      }, 1700);
+    });
+  })();
+
+  /* -----------------------------------------------------------------------
+     7. 导航
+     ----------------------------------------------------------------------- */
+  $$('[data-menu]').forEach(menu => {
+    menu.addEventListener('click', e => {
+      const it = e.target.closest('.ui-menu__i');
+      if (!it) return;
+      $$('.ui-menu__i', menu).forEach(i => i.classList.toggle('is-on', i === it));
+    });
+  });
+
+  $$('[data-page]').forEach(pg => {
+    pg.addEventListener('click', e => {
+      const btn = e.target.closest('.ui-page__i');
+      if (!btn || btn.hasAttribute('disabled')) return;
+      if (!/^\d+$/.test(btn.textContent.trim())) return;
+      $$('.ui-page__i', pg).forEach(b => b.classList.remove('is-on'));
+      btn.classList.add('is-on');
+    });
+  });
+
+  $$('[data-tbar]').forEach(bar => {
+    bar.addEventListener('click', e => {
+      const it = e.target.closest('.ui-tbar__i');
+      if (!it) return;
+      $$('.ui-tbar__i', bar).forEach(i => i.classList.toggle('is-on', i === it));
+    });
+  });
+
+  $$('[data-anchor]').forEach(a => {
+    a.addEventListener('click', e => {
+      const link = e.target.closest('.ui-anchor__i');
+      if (!link) return;
+      $$('.ui-anchor__i', a).forEach(i => i.classList.toggle('is-on', i === link));
+    });
+  });
+
+  (function () {
+    const links = $$('.side .ui-menu__i');
+    const secs = links.map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+    if (!secs.length || !('IntersectionObserver' in window)) return;
+
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        links.forEach(l => l.classList.toggle('is-on', l.getAttribute('href') === '#' + en.target.id));
+      });
+    }, { rootMargin: '-76px 0px -70% 0px', threshold: 0 });
+
+    secs.forEach(s => io.observe(s));
+  })();
+
+  (function () {
+    const input = $('[data-cmd-input]');
+    const list = $('[data-cmd-list]');
+    const none = $('[data-cmd-none]');
+    if (!input || !list) return;
+
+    let items = $$('.ui-cmd__item', list);
+    let cursor = -1;
+
+    function visibleItems() {
+      return items.filter(i => !i.hidden);
+    }
+
+    function setCursor(i) {
+      const vis = visibleItems();
+      vis.forEach(v => v.classList.remove('is-cursor'));
+      if (!vis.length) { cursor = -1; return; }
+      cursor = Math.max(0, Math.min(vis.length - 1, i));
+      vis[cursor].classList.add('is-cursor');
+      vis[cursor].scrollIntoView({ block: 'nearest' });
+    }
+
+    function filter() {
+      const q = input.value.trim().toLowerCase();
+      let hits = 0;
+      items.forEach(it => {
+        const ok = !q || it.textContent.toLowerCase().indexOf(q) > -1;
+        it.hidden = !ok;
+        it.classList.remove('is-cursor');
+        if (ok) hits++;
+      });
+      if (none) none.hidden = hits > 0;
+      cursor = -1;
+      if (hits) setCursor(0);
+    }
+
+    input.addEventListener('input', filter);
+
+    input.addEventListener('keydown', e => {
+      const vis = visibleItems();
+      if (e.key === 'ArrowDown') { e.preventDefault(); setCursor(cursor + 1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setCursor(cursor - 1); }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const t = vis[cursor];
+        if (t) t.click();
+      }
+    });
+
+    list.addEventListener('click', e => {
+      const it = e.target.closest('.ui-cmd__item');
+      if (!it) return;
+
+      if (it.dataset.cmdGo) {
+        const target = document.querySelector(it.dataset.cmdGo);
+        document.getElementById('cmd').classList.remove('is-open');
+        if (target) {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+        return;
+      }
+
+      if (it.dataset.cmdTheme) {
+        applyTheme(it.dataset.cmdTheme);
+        showMsg('ok');
+        document.getElementById('cmd').classList.remove('is-open');
+      }
+    });
+
+    const trigger = document.querySelector('[data-open="cmd"]');
+    if (trigger) {
+      trigger.addEventListener('click', () => {
+        input.value = '';
+        filter();
+        setTimeout(() => input.focus(), 80);
+      });
+    }
+
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openMask('cmd');
+        input.value = '';
+        filter();
+        setTimeout(() => input.focus(), 80);
+      }
+    });
+
+    filter();
+  })();
+
+  /* -----------------------------------------------------------------------
+     8. 布局与其他
+     ----------------------------------------------------------------------- */
+  $$('[data-split]').forEach(sp => {
+    const bar = $('[data-split-bar]', sp);
+    const left = $('[data-pane]', sp);
+    if (!bar || !left) return;
+
+    let dragging = false;
+
+    function setRatio(clientX) {
+      const rect = sp.getBoundingClientRect();
+      let ratio = (clientX - rect.left) / rect.width;
+      ratio = Math.min(0.82, Math.max(0.18, ratio));
+      left.style.flexBasis = (ratio * 100).toFixed(2) + '%';
+    }
+
+    bar.addEventListener('pointerdown', e => {
+      dragging = true;
+      bar.classList.add('is-drag');
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    bar.addEventListener('pointermove', e => { if (dragging) setRatio(e.clientX); });
+    bar.addEventListener('pointerup', e => {
+      dragging = false;
+      bar.classList.remove('is-drag');
+      try { bar.releasePointerCapture(e.pointerId); } catch (err) {}
+    });
+    bar.addEventListener('pointercancel', () => {
+      dragging = false;
+      bar.classList.remove('is-drag');
+    });
+
+    bar.addEventListener('keydown', e => {
+      const rect = sp.getBoundingClientRect();
+      const cur = left.getBoundingClientRect().width / rect.width;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        left.style.flexBasis = (Math.max(0.18, cur - 0.05) * 100).toFixed(2) + '%';
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        left.style.flexBasis = (Math.min(0.82, cur + 0.05) * 100).toFixed(2) + '%';
+      }
+    });
+  });
+
+  (function () {
+    const btn = $('[data-top]');
+    if (!btn) return;
+
+    function onScroll() {
+      btn.classList.toggle('is-show', window.scrollY > 300);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    btn.addEventListener('click', () => {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+
+    onScroll();
+  })();
+
+})();
+</script>
+</body>
+</html>

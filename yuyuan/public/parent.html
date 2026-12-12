@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>家长端 · 幼儿园 AI 观察记录系统</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="app">
+  <!-- 顶栏：标题 + 导航 -->
+  <header class="app__head">
+    <div>
+      <h1 class="app__title">芋圆・让共育更亲近、更清晰、更安心</h1>
+      <p class="app__sub">家长端 · 查看孩子的在园表现与 AI 教育建议</p>
+    </div>
+    <nav class="app__nav">
+      <div class="app__user nav-group">
+        <button class="nav-btn" id="annBtn" type="button">系统公告</button>
+        <button class="nav-btn" id="mailBtn" type="button">我的邮件</button>
+        <button class="nav-btn" id="surveyBtn" type="button" onclick="location.href='/survey.html'">问卷调查</button>
+        <button class="nav-btn" id="profileBtn" type="button" onclick="location.href='/profile.html'">儿童档案</button>
+        <button class="nav-btn" id="contactBtn" type="button">联系教师</button>
+      </div>
+      <div class="app__user" id="meBtn" title="我的信息与退出登录">
+        <b id="userName">家长</b>
+        <span class="role-chip">家长</span>
+      </div>
+    </nav>
+  </header>
+
+  <div class="app__grid">
+    <!-- 左栏：成长档案 -->
+    <section class="card">
+      <h2 class="card__t">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        成长档案
+      </h2>
+
+      <div class="prof__head">
+        <div>
+          <div class="prof__kids" id="kidName">—</div>
+          <div class="prof__meta" id="kidMeta">在园观察档案</div>
+        </div>
+      </div>
+
+      <div class="prof__stats">
+        <div class="stat"><div class="stat__n" id="statTotal">0</div><div class="stat__l">观察记录</div></div>
+        <div class="stat"><div class="stat__n" id="statWeek">0</div><div class="stat__l">本周新增</div></div>
+        <div class="stat"><div class="stat__n" id="statActs">0</div><div class="stat__l">活动类型</div></div>
+        <div class="stat"><div class="stat__n" id="statAdvice">0</div><div class="stat__l">AI 建议</div></div>
+      </div>
+
+      <div class="prof__tags-t">发展优势</div>
+      <div class="prof__tags" id="strengthTags"></div>
+
+      <div class="prof__tags-t">发展领域</div>
+      <div class="prof__tags" id="areaTags"></div>
+      <p class="card__hint">Developer ZhaoEntang</p>
+    </section>
+
+    <!-- 右栏：观察记录与 AI 建议（只读） -->
+    <section class="card">
+      <h2 class="card__t">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>
+        在园观察与 AI 教育建议
+      </h2>
+      <div id="recList"></div>
+      <div class="pager" id="recPager" hidden>
+        <button class="btn btn--ghost" id="recPrev" type="button">上一页</button>
+        <span class="pager__info" id="recPageInfo">1 / 1</span>
+        <button class="btn btn--ghost" id="recNext" type="button">下一页</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 页脚：低调灰色小字署名 -->
+<footer class="page-foot">Developer ZhaoEntang</footer>
+
+<!-- 系统公告弹窗（浮层）：只读查看教师发布的公告 -->
+<div class="modal" id="annModal" hidden>
+  <div class="modal__mask" data-close-ann></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="annModalTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="annModalTitle">
+        <svg class="ic" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+        系统公告
+      </h2>
+      <button class="modal__x" type="button" data-close-ann aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="annBody" hidden>
+      <b class="ann-view__t" id="annTitle">—</b>
+      <p class="ann-view__c" id="annContent"></p>
+      <p class="card__hint" id="annMeta"></p>
+    </div>
+    <p class="card__hint" id="annEmpty" hidden>园所还没有发布系统公告</p>
+  </div>
+</div>
+
+<!-- 我的邮件弹窗（浮层）：写邮件 + 收到的/已发送 标签列表 -->
+<div class="modal" id="mailModal" hidden>
+  <div class="modal__mask" data-close-mail></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="mailModalTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="mailModalTitle">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        我的邮件
+      </h2>
+      <button class="modal__x" type="button" data-close-mail aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="mail-compose">
+      <div class="field">
+        <label class="field__label">收件人</label>
+        <div class="ui-select" id="mailTo">
+          <button class="ui-select__tg" type="button" aria-expanded="false" aria-haspopup="listbox">
+            <span data-select-label>选择收件人</span>
+            <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="ui-pop__panel" role="listbox" hidden></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="mailText">内容</label>
+        <textarea class="textarea" id="mailText" maxlength="1000" placeholder="写给老师的站内邮件…" style="min-height:90px"></textarea>
+      </div>
+      <button class="btn btn--primary btn--block" id="mailSend" type="button">发送邮件</button>
+    </div>
+    <div class="mail-tabs">
+      <button class="mail-tab is-active" id="mailTabInbox" type="button">收件箱</button>
+      <button class="mail-tab" id="mailTabSent" type="button">已发送</button>
+    </div>
+    <div class="mail-list" id="mailList"></div>
+    <div class="pager" id="mailPager" hidden>
+      <button class="btn btn--ghost" id="mailPrev" type="button">上一页</button>
+      <span class="pager__info" id="mailPageInfo">1 / 1</span>
+      <button class="btn btn--ghost" id="mailNext" type="button">下一页</button>
+    </div>
+  </div>
+</div>
+
+<!-- 个人中心弹窗（浮层）：查看/修改自己的信息，退出登录 -->
+<div class="modal" id="meModal" hidden>
+  <div class="modal__mask" data-close-me></div>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="meModalTitle">
+    <div class="modal__head">
+      <h2 class="card__t" id="meModalTitle">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        我的信息
+      </h2>
+      <button class="modal__x" type="button" data-close-me aria-label="关闭">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="me-info">
+      <b id="meName">—</b>
+      <span class="role-chip">家长</span>
+    </div>
+    <div class="field">
+      <label class="field__label" for="meNameInput">姓名</label>
+      <input class="input" id="meNameInput" maxlength="20" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="meOldPwd">旧密码(修改密码时必填)</label>
+      <input class="input" id="meOldPwd" type="password" autocomplete="current-password" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="meNewPwd">新密码(不修改则留空)</label>
+      <input class="input" id="meNewPwd" type="password" maxlength="40" autocomplete="new-password" placeholder="至少 6 位" />
+    </div>
+    <div class="field">
+      <label class="field__label">联系方式</label>
+      <div class="ct-picker" id="meCtPicker">
+        <div class="ct-list" data-ct-list></div>
+        <button class="btn btn--soft ct-add" data-ct-add type="button">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>添加联系方式
+        </button>
+        <div class="ct-editor" data-ct-editor hidden>
+          <div class="ct-editor__row">
+            <select class="input ct-editor__type" data-ct-type aria-label="联系方式类型"></select>
+            <input class="input ct-editor__val" data-ct-val maxlength="100" autocomplete="off" />
+          </div>
+          <div class="ct-editor__acts">
+            <button class="btn btn--ghost" data-ct-no type="button">取消</button>
+            <button class="btn btn--primary" data-ct-ok type="button">确认添加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="me-acts">
+      <button class="btn btn--primary" id="meSave" type="button">保存修改</button>
+      <button class="btn btn--danger" type="button" data-logout>退出登录</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { $, $$, api, showMsg, guard, renderRecord, setLoading, escapeHtml } = KAI;
+
+  const user = guard('parent');      // 非家长身份自动跳转
+  if (!user) return;
+
+  /* ---------- 顶栏与档案头部（家长可绑定多个孩子） ---------- */
+  const kids = (Array.isArray(user.children) && user.children.length) ? user.children : [user.username];
+  $('#userName').textContent = user.username;
+  $('#kidMeta').textContent = '登录姓名：' + user.username + (kids.length > 1 ? ' · 共 ' + kids.length + ' 个孩子' : '') + ' · 在园观察档案';
+  $('[data-logout]').addEventListener('click', KAI.logout);
+
+  /* 成长档案头部：每个孩子 = 姓名(括起) + 班级标签（顶栏身份标签同款 role-chip） */
+  function renderKidHead(children) {
+    const box = $('#kidName');
+    box.innerHTML = '';
+    children.forEach((r) => {
+      const pill = document.createElement('span');
+      pill.className = 'prof__kid';
+      const b = document.createElement('b');
+      b.textContent = r.name;
+      b.className = 'kid-name';
+      b.title = '点击查看学籍编号';
+      b.addEventListener('click', (e) => { e.stopPropagation(); KAI.showStudentCode(r.name); });
+      pill.appendChild(b);
+      if (r.className) {
+        const chip = document.createElement('span');
+        chip.className = 'role-chip';
+        chip.textContent = r.className;
+        pill.appendChild(chip);
+      }
+      box.appendChild(pill);
+    });
+  }
+
+  // 以数据库为准拉取孩子与班级归属；接口异常时退回纯文本姓名
+  (async () => {
+    try {
+      const data = await api('/api/my-children');
+      if (data.children && data.children.length) renderKidHead(data.children);
+      else $('#kidName').textContent = kids.join('、');
+    } catch {
+      $('#kidName').textContent = kids.join('、');
+    }
+  })();
+
+  /* ---------- 个人中心（点账号显示弹出：查看/修改姓名与密码，退出登录） ---------- */
+  const meModal = $('#meModal');
+  const ctPicker = KAI.contactPicker($('#meCtPicker'));   // 联系方式编辑器（手机号/微信/钉钉/WhatsApp/LINE/Telegram）
+  const openMeModal = () => {
+    $('#meName').textContent = user.username;
+    $('#meNameInput').value = user.username;
+    $('#meOldPwd').value = '';
+    $('#meNewPwd').value = '';
+    ctPicker.set(user.contacts);
+    meModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    // 本地缓存可能是旧版登录存的（缺 contacts 字段），打开时以数据库实时兜底
+    api('/api/me').then((data) => {
+      if (meModal.hidden || !data.user) return;
+      Object.assign(user, data.user);
+      localStorage.setItem('kai_user', JSON.stringify(user));
+      ctPicker.set(user.contacts);
+    }).catch(() => {});
+  };
+  const closeMeModal = () => { meModal.hidden = true; document.body.style.overflow = ''; };
+  $('#meBtn').addEventListener('click', openMeModal);
+  $$('#meModal [data-close-me]').forEach((el) => el.addEventListener('click', closeMeModal));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !meModal.hidden) closeMeModal();
+  });
+
+  /* 保存修改：姓名即时同步顶栏/档案/本地缓存；密码留空则不改 */
+  $('#meSave').addEventListener('click', async () => {
+    const btn = $('#meSave');
+    setLoading(btn, true);
+    try {
+      const data = await api('/api/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          username: $('#meNameInput').value.trim(),
+          oldPassword: $('#meOldPwd').value,
+          newPassword: $('#meNewPwd').value,
+          contacts: ctPicker.get()
+        })
+      });
+      user.username = data.user.username;
+      user.contacts = data.user.contacts || {};
+      localStorage.setItem('kai_user', JSON.stringify(user));
+      $('#userName').textContent = data.user.username;
+      $('#meName').textContent = data.user.username;
+      $('#meNameInput').value = data.user.username;
+      $('#kidMeta').textContent = '登录姓名：' + data.user.username + (kids.length > 1 ? ' · 共 ' + kids.length + ' 个孩子' : '') + ' · 在园观察档案';
+      $('#meOldPwd').value = '';
+      $('#meNewPwd').value = '';
+      showMsg('信息已更新', 'ok');
+      closeMeModal();
+    } catch (err) { showMsg(err.message, 'err'); }
+    finally { setLoading(btn, false); }
+  });
+
+  /* ---------- 系统公告（只读：教师端发布） ---------- */
+  const annModal = $('#annModal');
+  const openAnnModal = () => { annModal.hidden = false; document.body.style.overflow = 'hidden'; loadAnnouncement(); };
+  const closeAnnModal = () => { annModal.hidden = true; document.body.style.overflow = ''; };
+  $('#annBtn').addEventListener('click', openAnnModal);
+  $$('#annModal [data-close-ann]').forEach((el) => el.addEventListener('click', closeAnnModal));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !annModal.hidden) closeAnnModal();
+  });
+
+  async function loadAnnouncement() {
+    try {
+      const data = await api('/api/announcement');
+      const a = data.announcement || {};
+      if (a.title || a.content) {
+        $('#annTitle').textContent = a.title || '系统公告';
+        $('#annContent').textContent = a.content || '';
+        $('#annMeta').textContent = a.updated_at ? `${a.updated_at} 发布` : '';
+        $('#annBody').hidden = false;
+        $('#annEmpty').hidden = true;
+      } else {
+        $('#annBody').hidden = true;
+        $('#annEmpty').hidden = false;
+      }
+    } catch (err) { showMsg(err.message, 'err'); }
+  }
+
+  /* ---------- 我的邮件（家长 ↔ 教师站内信） ---------- */
+  let mailContacts = [];   // 可选收件人（教师列表）
+  let mailToId = null;
+  let mailInbox = [];      // 收到的邮件
+  let mailSent = [];       // 已发送的邮件（可查看对方是否已读）
+  let mailBox = 'inbox';   // 当前标签：inbox=收到的 / sent=已发送
+  let mailPage = 1;        // 当前页（每页 5 条）
+  const MAIL_PAGE_SIZE = 5;
+
+  /** 收件人下拉：打开弹窗时按最新教师名单重建 */
+  function renderMailTo() {
+    const root = document.createElement('div');
+    root.className = 'ui-select';
+    root.id = 'mailTo';
+    root.classList.add('is-empty');
+    root.innerHTML = `
+      <button class="ui-select__tg" type="button" aria-expanded="false" aria-haspopup="listbox">
+        <span data-select-label>${mailContacts.length ? '选择收件人' : '暂无可选联系人'}</span>
+        <svg class="ic ui-select__ar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="ui-pop__panel" role="listbox" hidden>
+        ${mailContacts.map((c) => `
+          <button class="ui-opt" type="button" data-value="${c.id}">${escapeHtml(c.username)}
+            <svg class="ic ui-opt__ck" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          </button>`).join('')}
+      </div>`;
+    $('#mailTo').replaceWith(root);
+    KAI.initSelect(root, (v) => { mailToId = Number(v); });
+  }
+
+  /** 邮件列表（收到的 / 已发送 两个标签，分页渲染） */
+  function renderMails() {
+    const box = $('#mailList');
+    const list = mailBox === 'inbox' ? mailInbox : mailSent;
+    const pages = Math.max(1, Math.ceil(list.length / MAIL_PAGE_SIZE));
+    if (mailPage > pages) mailPage = pages;
+    const slice = list.slice((mailPage - 1) * MAIL_PAGE_SIZE, mailPage * MAIL_PAGE_SIZE);
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = mailBox === 'inbox'
+        ? '<span class="card__hint">还没有收到邮件</span>'
+        : '<span class="card__hint">还没有发送过邮件</span>';
+    }
+    slice.forEach((m) => {
+      const item = document.createElement('div');
+      if (mailBox === 'inbox') {
+        item.className = m.read_at ? 'mail-item' : 'mail-item is-unread';
+        item.innerHTML = `
+          <div class="mail-item__head"><b></b><span class="mail-item__time"></span></div>
+          <p class="mail-item__body"></p>`;
+        $('.mail-item__head b', item).textContent = m.sender_name;
+        $('.mail-item__time', item).textContent = m.created_at;
+        $('.mail-item__body', item).textContent = m.content;
+        const ack = document.createElement('button');
+        ack.type = 'button';
+        if (m.read_at) {
+          ack.className = 'mail-item__state is-read';
+          ack.textContent = '已读';
+          ack.disabled = true;
+        } else {
+          ack.className = 'mail-item__state is-primary';
+          ack.textContent = '收到';
+          ack.addEventListener('click', () => markRead(m, item, ack));
+        }
+        $('.mail-item__head', item).appendChild(ack);
+      } else {
+        item.className = 'mail-item';
+        item.innerHTML = `
+          <div class="mail-item__head"><b></b><span class="mail-item__state"></span><span class="mail-item__time"></span></div>
+          <p class="mail-item__body"></p>`;
+        $('.mail-item__head b', item).textContent = `致 ${m.receiver_name}`;
+        const st = $('.mail-item__state', item);
+        st.textContent = m.read_at ? '已读' : '未读';
+        st.classList.add(m.read_at ? 'is-read' : 'is-unread');
+        $('.mail-item__time', item).textContent = m.created_at;
+        $('.mail-item__body', item).textContent = m.content;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'mail-item__state is-danger';
+        del.textContent = '删除';
+        del.addEventListener('click', () => deleteMail(m));
+        $('.mail-item__head', item).appendChild(del);
+      }
+      box.appendChild(item);
+    });
+    $('#mailPager').hidden = list.length <= MAIL_PAGE_SIZE;
+    $('#mailPageInfo').textContent = `${mailPage} / ${pages}`;
+    $('#mailPrev').disabled = mailPage <= 1;
+    $('#mailNext').disabled = mailPage >= pages;
+  }
+
+  /** 切换收到的 / 已发送 标签 */
+  function setMailBox(box) {
+    mailBox = box;
+    mailPage = 1;
+    $('#mailTabInbox').classList.toggle('is-active', box === 'inbox');
+    $('#mailTabSent').classList.toggle('is-active', box === 'sent');
+    renderMails();
+  }
+
+  /** 点击「收到」按钮：标记为已读，按钮变为「已读」状态标签 */
+  async function markRead(m, item, btn) {
+    if (m.read_at || item.dataset.reading) return;
+    item.dataset.reading = '1';
+    try {
+      const data = await api(`/api/mails/${m.id}/read`, { method: 'PUT' });
+      m.read_at = data.read_at;
+      item.classList.remove('is-unread');
+      btn.className = 'mail-item__state is-read';
+      btn.textContent = '已读';
+      btn.disabled = true;
+      refreshBadges(); // 全部已读后熄灭顶栏「我的邮件」的浅红提醒
+    } catch (err) { /* 标记失败不打断浏览，可再次点击「收到」重试 */ }
+    finally { delete item.dataset.reading; }
+  }
+
+  /** 发件人删除邮件：双方均不可见（物理删除） */
+  async function deleteMail(m) {
+    if (!confirm('确定删除这封邮件吗？删除后双方都无法再看到。')) return;
+    try {
+      await api(`/api/mails/${m.id}`, { method: 'DELETE' });
+      const data = await api('/api/mails');
+      mailInbox = data.received;
+      mailSent = data.sent;
+      renderMails();
+    } catch (err) { showMsg(err.message, 'err'); }
+  }
+
+  async function loadMailbox() {
+    try {
+      const [mailData, contactData] = await Promise.all([api('/api/mails'), api('/api/mail-contacts')]);
+      mailContacts = contactData.contacts;
+      mailToId = null;
+      mailInbox = mailData.received;
+      mailSent = mailData.sent;
+      mailPage = 1;
+      renderMailTo();
+      renderMails();
+    } catch (err) { showMsg(err.message, 'err'); }
+  }
+
+  const mailModal = $('#mailModal');
+  const openMailModal = () => { mailModal.hidden = false; document.body.style.overflow = 'hidden'; loadMailbox(); };
+  const closeMailModal = () => { mailModal.hidden = true; document.body.style.overflow = ''; };
+  $('#mailBtn').addEventListener('click', openMailModal);
+  $$('#mailModal [data-close-mail]').forEach((el) => el.addEventListener('click', closeMailModal));
+  $('#mailTabInbox').addEventListener('click', () => setMailBox('inbox'));
+  $('#mailTabSent').addEventListener('click', () => setMailBox('sent'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !mailModal.hidden) closeMailModal();
+  });
+
+  $('#mailSend').addEventListener('click', async () => {
+    if (!mailToId) return showMsg('请选择收件人', 'err');
+    const content = $('#mailText').value.trim();
+    if (!content) return showMsg('请输入邮件内容', 'err');
+    const btn = $('#mailSend');
+    setLoading(btn, true);
+    try {
+      await api('/api/mails', { method: 'POST', body: JSON.stringify({ toId: mailToId, content }) });
+      $('#mailText').value = '';
+      showMsg('邮件已发送', 'ok');
+      const data = await api('/api/mails');
+      mailInbox = data.received;
+      mailSent = data.sent;
+      setMailBox('sent');
+    } catch (err) { showMsg(err.message, 'err'); }
+    finally { setLoading(btn, false); }
+  });
+
+  $('#mailPrev').addEventListener('click', () => { if (mailPage > 1) { mailPage -= 1; renderMails(); } });
+  $('#mailNext').addEventListener('click', () => {
+    const list = mailBox === 'inbox' ? mailInbox : mailSent;
+    const pages = Math.max(1, Math.ceil(list.length / MAIL_PAGE_SIZE));
+    if (mailPage < pages) { mailPage += 1; renderMails(); }
+  });
+
+  /* ---------- 活动类型 → 发展优势 / 发展领域 映射 ---------- */
+  const ACTIVITY_META = {
+    '综合记录': { area: '综合发展', strength: '全面发展' },
+    '集体教学': { area: '认知发展', strength: '专注力' },
+    '户外运动': { area: '动作发展', strength: '运动协调' },
+    '区域游戏': { area: '探索能力', strength: '好奇心' },
+    '生活自理': { area: '自理能力', strength: '独立性' },
+    '艺术创作': { area: '艺术表现', strength: '创造力' },
+    '社交互动': { area: '社会性发展', strength: '合作交往' }
+  };
+
+  function renderTagBox(box, names, variant) {
+    box.innerHTML = '';
+    if (!names.length) {
+      box.innerHTML = '<span class="card__hint">记录积累后自动生成</span>';
+      return;
+    }
+    names.forEach((name, i) => {
+      const t = document.createElement('span');
+      t.className = 'tag ' + (variant || ['tag--primary', 'tag--green', 'tag--amber', 'tag--violet'][i % 4]);
+      t.textContent = name;
+      box.appendChild(t);
+    });
+  }
+
+  /* ---------- 记录与统计（每页 2 条分页） ---------- */
+  function withinWeek(dateStr) {
+    return Date.now() - new Date(dateStr.replace(' ', 'T')).getTime() < 7 * 864e5;
+  }
+
+  let recAll = [];        // 全部观察记录
+  let recPage = 1;        // 当前页（每页 2 条）
+  const REC_PAGE_SIZE = 2;
+
+  /** 分页渲染记录卡片 */
+  function renderRecords() {
+    const list = $('#recList');
+    list.innerHTML = '';
+    const pages = Math.max(1, Math.ceil(recAll.length / REC_PAGE_SIZE));
+    if (recPage > pages) recPage = pages;
+    const slice = recAll.slice((recPage - 1) * REC_PAGE_SIZE, recPage * REC_PAGE_SIZE);
+    if (!recAll.length) {
+      list.innerHTML = '<div class="empty"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg><p>老师还没有提交关于 ' + KAI.escapeHtml(kids.join('、')) + ' 的观察记录</p></div>';
+    } else {
+      slice.forEach((r) => list.appendChild(renderRecord(r)));
+    }
+    $('#recPager').hidden = recAll.length <= REC_PAGE_SIZE;
+    $('#recPageInfo').textContent = `${recPage} / ${pages}`;
+    $('#recPrev').disabled = recPage <= 1;
+    $('#recNext').disabled = recPage >= pages;
+  }
+
+  async function loadRecords() {
+    try {
+      const data = await api('/api/records');
+      recAll = data.records;
+      recPage = 1;
+      renderRecords();
+
+      // 统计与标签（全量）
+      const strengths = new Set();
+      const areas = new Set();
+      const acts = new Set();
+      let adviceCount = 0;
+      recAll.forEach((r) => {
+        acts.add(r.activity);
+        adviceCount += r.advice.length;
+        const meta = ACTIVITY_META[r.activity];
+        if (meta) { strengths.add(meta.strength); areas.add(meta.area); }
+      });
+
+      $('#statTotal').textContent = KAI.fmtCount(recAll.length, '条');
+      $('#statWeek').textContent = KAI.fmtCount(recAll.filter((r) => withinWeek(r.createdAt)).length, '条');
+      $('#statActs').textContent = KAI.fmtCount(acts.size, '类');
+      $('#statAdvice').textContent = KAI.fmtCount(adviceCount, '条');
+
+      renderTagBox($('#strengthTags'), Array.from(strengths), 'tag--primary');
+      renderTagBox($('#areaTags'), Array.from(areas), 'tag--green');
+    } catch (err) {
+      showMsg(err.message, 'err');
+    }
+  }
+
+  $('#recPrev').addEventListener('click', () => { if (recPage > 1) { recPage -= 1; renderRecords(); } });
+  $('#recNext').addEventListener('click', () => {
+    const pages = Math.max(1, Math.ceil(recAll.length / REC_PAGE_SIZE));
+    if (recPage < pages) { recPage += 1; renderRecords(); }
+  });
+
+  /* 顶栏提醒：有未读邮件 / 未填问卷时对应按钮变浅红 */
+  function refreshBadges() {
+    api('/api/badges').then((b) => {
+      $('#mailBtn').classList.toggle('nav-alert', !!b.mails);
+      $('#surveyBtn').classList.toggle('nav-alert', !!b.surveys);
+    }).catch(() => {});
+  }
+  refreshBadges();
+
+  /* ---------- 联系教师：卡片列出教师账号，点名字展开其联系方式 ---------- */
+  const tcModal = document.createElement('div');
+  tcModal.className = 'modal';
+  tcModal.hidden = true;
+  tcModal.innerHTML = `
+    <div class="modal__mask"></div>
+    <div class="modal__card" role="dialog" aria-modal="true">
+      <div class="modal__head">
+        <h2 class="card__t">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          联系教师
+        </h2>
+        <button class="modal__x" type="button" aria-label="关闭">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="tc-list" id="tcList"><p class="card__hint">加载中…</p></div>
+    </div>`;
+  document.body.appendChild(tcModal);
+
+  const closeTc = () => { tcModal.hidden = true; document.body.style.overflow = ''; };
+  $('#contactBtn').addEventListener('click', async () => {
+    tcModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const box = $('#tcList');
+    box.innerHTML = '<p class="card__hint">加载中…</p>';
+    try {
+      const data = await api('/api/teachers');
+      const list = data.teachers || [];
+      if (!list.length) { box.innerHTML = '<p class="card__hint">暂无教师账号</p>'; return; }
+      box.innerHTML = '';
+      for (const t of list) {
+        const item = document.createElement('div');
+        item.className = 'tc-item';
+        // 教师账号填写的联系方式（类型显示名随 CT_TYPES 自动跟随）
+        const chips = Object.keys(t.contacts || {}).map((k) => `
+          <span class="ct-item">
+            <b class="ct-item__k">${escapeHtml(KAI.CT_LABEL[k] || k)}</b>
+            <span class="ct-item__v">${escapeHtml(t.contacts[k])}</span>
+          </span>`).join('');
+        item.innerHTML = `
+          <div class="tc-item__head">
+            <button class="tc-item__name" type="button">${escapeHtml(t.username)}</button>
+            <span class="tc-item__phone">${escapeHtml((t.contacts && t.contacts.phone) || '未填写')}</span>
+          </div>
+          <div class="tc-item__contacts" hidden>${chips || '<p class="card__hint">该教师未填写联系方式</p>'}</div>`;
+        $('.tc-item__name', item).addEventListener('click', () => {
+          const c = $('.tc-item__contacts', item);
+          c.hidden = !c.hidden;
+          item.classList.toggle('is-open', !c.hidden);
+        });
+        box.appendChild(item);
+      }
+    } catch (err) { box.innerHTML = `<p class="card__hint">${escapeHtml(err.message)}</p>`; }
+  });
+  $('.modal__mask', tcModal).addEventListener('click', closeTc);
+  $('.modal__x', tcModal).addEventListener('click', closeTc);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !tcModal.hidden) closeTc();
+  });
+
+  loadRecords();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>登录 芋圆・让共育更亲近、更清晰、更安心</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<!-- 登录 / 注册卡片 -->
+<main class="auth-wrap">
+  <section class="card auth-card">
+    <!-- 品牌区 -->
+    <div class="prof__head" style="margin-bottom:18px">
+      <div>
+        <h1 class="prof__name">芋圆・让共育更亲近、更清晰、更安心</h1>
+        <p class="prof__meta">教师记录成长 家长掌握建议</p>
+      </div>
+    </div>
+
+    <!-- 登录 / 注册切换 -->
+    <div class="auth-tabs" role="tablist">
+      <button class="auth-tab is-on" data-auth-tab="login" role="tab" aria-selected="true">登录</button>
+      <button class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">注册</button>
+    </div>
+
+    <form id="authForm" novalidate>
+      <!-- 身份选择（注册时可选，登录时自动隐藏） -->
+      <div class="field" id="roleField" hidden>
+        <label class="field__label">身份</label>
+        <div class="role-opts">
+          <button type="button" class="role-opt" data-role="teacher" aria-pressed="true">我是教师</button>
+          <button type="button" class="role-opt" data-role="parent" aria-pressed="false">我是家长</button>
+        </div>
+      </div>
+
+      <!-- 姓名：注册时教师=教师姓名、家长=家长姓名（主号） -->
+      <div class="field">
+        <label class="field__label" id="usernameLabel" for="username">姓名</label>
+        <input class="input" id="username" name="username" maxlength="20" placeholder="2-20 个字符" autocomplete="username" />
+      </div>
+
+      <!-- 孩子姓名：仅家长注册时显示，可填多个（顿号/逗号分隔） -->
+      <div class="field" id="childField" hidden>
+        <label class="field__label" for="childNames">孩子姓名(多个用、分隔)</label>
+        <input class="input" id="childNames" maxlength="120" placeholder="请输入孩子姓名" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="password">密码</label>
+        <input class="input" id="password" name="password" type="password" minlength="6" placeholder="至少 6 位" autocomplete="current-password" />
+      </div>
+
+      <!-- 注册口令（仅注册时显示，教师/家长各自独立，服务端校验） -->
+      <div class="field" id="regCodeField" hidden>
+        <label class="field__label" id="regCodeLabel" for="regCode">注册口令</label>
+        <input class="input" id="regCode" name="regCode" maxlength="50" placeholder="请输入注册口令" autocomplete="off" />
+      </div>
+
+      <button class="btn btn--primary btn--block" id="submitBtn" type="submit">登录</button>
+      <p class="auth-note">芋圆・让共育更亲近、更清晰、更安心   Developer ZhaoEntang</p>
+    </form>
+  </section>
+</main>
+
+<!-- 页脚：低调灰色小字署名 -->
+<footer class="page-foot">Developer ZhaoEntang</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  const { $, $$, api, showMsg, setAuth, getUser } = KAI;
+
+  let mode = 'login';       // login | register
+  let role = 'teacher';     // teacher | parent
+
+  // 已登录则直接进入对应端
+  const existed = getUser();
+  if (existed) location.href = existed.role === 'teacher' ? '/teacher.html' : '/parent.html';
+
+  /* 登录 / 注册切换 */
+  $$('[data-auth-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      mode = tab.dataset.authTab;
+      $$('[data-auth-tab]').forEach((t) => {
+        const on = t === tab;
+        t.classList.toggle('is-on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      $('#roleField').hidden = mode !== 'register';
+      $('#regCodeField').hidden = mode !== 'register';
+      $('#submitBtn').textContent = mode === 'register' ? '注册并登录' : '登录';
+      syncChildField();
+    });
+  });
+
+  /* 身份选择 */
+  $$('[data-role]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      role = btn.dataset.role;
+      $$('[data-role]').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+      syncChildField();
+    });
+  });
+
+  /* 注册口令/姓名字段按身份区分 */
+  function syncChildField() {
+    $('#password').setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
+    const codeText = role === 'teacher' ? '教师注册口令' : '家长注册口令';
+    $('#regCodeLabel').textContent = codeText;
+    $('#regCode').placeholder = '请输入' + codeText;
+    // 注册时主号姓名：教师=教师姓名；家长=家长姓名（主号），孩子姓名单独填写
+    const isParentReg = mode === 'register' && role === 'parent';
+    $('#childField').hidden = !isParentReg;
+    $('#usernameLabel').textContent = mode === 'register' ? (isParentReg ? '家长姓名' : '教师姓名') : '姓名';
+    $('#username').placeholder = mode === 'register' ? (isParentReg ? '请输入家长姓名' : '请输入教师姓名') : '2-20 个字符';
+    $('#username').maxLength = 20;
+  }
+
+  /* 提交 */
+  $('#authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#submitBtn');
+    const username = $('#username').value.trim();
+    const password = $('#password').value;
+    const regCode = $('#regCode').value.trim();
+    let children = [];
+
+    if (mode === 'register') {
+      // 主号姓名：教师=教师姓名；家长=家长姓名
+      const nameLabel = role === 'teacher' ? '教师姓名' : '家长姓名';
+      if (username.length < 2 || username.length > 20) return showMsg(nameLabel + '需为 2-20 个字符', 'err');
+      if (!/^[一-龥0-9]+$/.test(username)) return showMsg(nameLabel + '只能输入汉字和数字', 'err');
+      if (role === 'parent') {
+        // 家长注册：另填多个孩子姓名（顿号/逗号分隔），登录时主号或任一孩子姓名均可
+        children = $('#childNames').value.trim().split(/[、，,;；\s]+/).map((s) => s.trim()).filter(Boolean);
+        if (!children.length) return showMsg('请填写孩子姓名', 'err');
+        if (children.length > 6) return showMsg('最多绑定 6 个孩子', 'err');
+        if (new Set(children).size !== children.length) return showMsg('孩子姓名有重复', 'err');
+        for (const k of children) {
+          if (k.length < 2 || k.length > 20) return showMsg('孩子姓名「' + k + '」需为 2-20 个字符', 'err');
+          if (!/^[一-龥0-9]+$/.test(k)) return showMsg('孩子姓名「' + k + '」只能输入汉字和数字', 'err');
+        }
+        if (children.includes(username)) return showMsg('孩子姓名不能与家长姓名相同', 'err');
+      }
+    } else if (username.length < 2) {
+      return showMsg('请输入姓名（至少 2 个字符）', 'err');
+    }
+    if (password.length < 6) return showMsg('密码至少 6 位', 'err');
+    if (mode === 'register' && !regCode) return showMsg('请输入注册口令', 'err');
+
+    KAI.setLoading(btn, true);
+    try {
+      const url = mode === 'register' ? '/api/register' : '/api/login';
+      const body = mode === 'register'
+        ? Object.assign({ username, password, role, regCode }, role === 'parent' ? { children } : {})
+        : { username, password };
+      const data = await api(url, { method: 'POST', body: JSON.stringify(body) });
+      setAuth(data.token, data.user);
+      showMsg(mode === 'register' ? '注册成功，欢迎使用' : '登录成功', 'ok');
+      setTimeout(() => {
+        location.href = data.user.role === 'teacher' ? '/teacher.html' : '/parent.html';
+      }, 400);
+    } catch (err) {
+      showMsg(err.message, 'err');
+      KAI.setLoading(btn, false);
+    }
+  });
+})();
+</script>
+</body>
+</html>
